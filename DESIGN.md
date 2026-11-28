@@ -205,6 +205,7 @@ A heavy-bordered square you press like a pen.
 ### Reading Row
 - Tick box left, then the reference (Headline), then a 14px secondary-ink line with track name and a quiet 14px external-link icon (ref.ly online link, hidden when links are switched off). Partner names stack on the right at 13px, each with a 14px halftone swatch; initials with 3+ partners, "+N" past three.
 - Rows are separated by 1px rule hairlines; the list opens with a 2px ink rule.
+- **On Today, rows catch up within the week.** Each row (New Testament, Old Testament, Psalm/Proverbs) shows that reading's earliest unread one from this week, Monday through today, or today's once caught up; every Monday starts fresh. A reading from an earlier day adds its day to the track line ("New Testament · Monday’s reading"). Ticking one keeps it on screen (so it can be unticked) and shows an outlined **Keep catching up · Revelation 22 ›** button under the line; tapping it brings that next reading in. The tick box then sits level with the reference instead of centered.
 
 ### Week Grid
 - 3 tracks by Mon to Fri. Cells: 28px tall, 1.5px Faint Grey border; today's column has ink borders and an ink, bold day label.

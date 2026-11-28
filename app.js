@@ -41,6 +41,7 @@ const ERROR_MESSAGES = {
 let selectedPartner = 0;
 let confirmingCatchUp = false; // the "Catch me up" confirm step is showing
 let reordering = false; // the Account page's "Change order" view is showing
+let keptOnToday = {};   // Today's catch-up readings just ticked, by row (0 NT, 1 OT, 2 Psalm/Proverbs): they stay until "Keep catching up"
 
 /* ---------- Small DOM helpers ---------- */
 
@@ -169,7 +170,8 @@ function topBar(syncState) {
   return h('div', { class: 'bar' }, h('span', { text: 'Bible Reading' }), marker);
 }
 
-function readingRow(item, done, partners, settings) {
+// opts.when: which day an earlier reading is from ("Monday’s reading"); opts.more: something under the reference.
+function readingRow(item, done, partners, settings, opts = {}) {
   const links = settings.showLinks
     ? bibliaLinks(item.ref).map(l =>
       h('a', { class: 'read-online', href: appLink(l.url, !!settings.android), target: '_blank', rel: 'noopener', 'aria-label': `Read ${l.label} online` }, icon('link')))
@@ -179,12 +181,41 @@ function readingRow(item, done, partners, settings) {
       icon('check')),
     h('div', { class: 'what' },
       h('div', { class: 'ref', text: displayRef(item.ref) }),
-      h('div', { class: 'track' }, h('span', { text: item.label }), links)),
+      h('div', { class: 'track' }, h('span', { text: opts.when ? `${item.label} · ${opts.when}` : item.label }), links),
+      opts.more || null),
     partnerTags(partners, item.id));
 }
 
 function readingList(items, progress, partners, settings) {
   return h('ul', { class: 'readings' }, items.map(item => readingRow(item, isDone(progress, item.id), partners, settings)));
+}
+
+/* Today's rows. For each reading (New Testament, Old Testament, Psalm/Proverbs),
+   the earliest one still unread this week, Monday through today; once you're
+   caught up, today's. Every Monday starts fresh: earlier weeks stay on the
+   catch-up line. A catch-up reading ticked on Today stays put (so it can be
+   unticked) until you tap "Keep catching up", which brings the next one. */
+function todaysRows(year, week, weekday, progress, kept = {}) {
+  return [0, 1, 2].map(slot => {
+    const days = [];
+    for (let d = 1; d <= weekday; d++) days.push(readingsFor(year, week, d)[slot]);
+    const unread = days.find(r => !isDone(progress, r.id));
+    const item = days.find(r => r.id === kept[slot]) || unread || days[days.length - 1];
+    const next = isDone(progress, item.id) && unread && unread.id !== item.id ? unread : null;
+    return { slot, item, day: parseItemId(item.id).weekday, next };
+  });
+}
+
+function todayList(day, progress, partners, settings, kept) {
+  const rows = todaysRows(day.year, day.week, day.weekday, progress, kept).filter(r => inTracks(r.item.id, tracksFor(settings)));
+  return h('ul', { class: 'readings' }, rows.map(r => {
+    const when = r.day === day.weekday ? null : `${dateFor(day.year, day.week, r.day).toLocaleDateString('en-US', { weekday: 'long' })}’s reading`;
+    const more = r.next ? h('button', { type: 'button', class: 'keep-going', dataset: { slot: String(r.slot) } },
+      'Keep catching up', h('span', { class: 'muted', text: ` · ${displayRef(r.next.ref)}` }), icon('next')) : null;
+    const row = readingRow(r.item, isDone(progress, r.item.id), partners, settings, { when, more });
+    row.querySelector('.tick').dataset.slot = String(r.slot);
+    return row;
+  }));
 }
 
 // "New Testament only" shows just the NT track; otherwise null means the whole plan.
@@ -258,7 +289,7 @@ function newestWeekFirst(groups) {
 
 /* ---------- Screens ---------- */
 
-function renderToday(now, progress, settings, syncState) {
+function renderToday(now, progress, settings, syncState, kept = keptOnToday) {
   const day = planDayForDate(now);
   const partners = mutualPartners(syncState);
   const root = h('div', { class: 'screen' }, h('header', null, topBar(syncState)));
@@ -304,7 +335,7 @@ function renderToday(now, progress, settings, syncState) {
   }
 
   append(root.querySelector('header'), h('p', { class: 'seq', text: `Week ${day.week}, day ${day.weekday}` }));
-  append(main, readingList(visible(readingsFor(day.year, day.week, day.weekday), settings), progress, partners, settings),
+  append(main, todayList(day, progress, partners, settings, kept),
     weekGrid(day.year, day.week, now, progress, partners, settings),
     catchUpLine(progress, now, settings));
   return root;
@@ -944,6 +975,7 @@ function renderSoon(ms) {
 
 function toggleReading(button) {
   const id = button.dataset.id;
+  if (button.dataset.slot !== undefined) keptOnToday[button.dataset.slot] = id; // a Today row: stays put
   const nowDone = !isDone(getProgress(), id);
   setDone(id, nowDone);
   noteLocalChange();
@@ -1007,6 +1039,13 @@ function boot() {
     if (remove) return whileWaiting(remove, () => removePartner(remove.dataset.remove)).then(render);
     const addBack = e.target.closest('[data-addback]');
     if (addBack) return whileWaiting(addBack, () => addPartner(addBack.dataset.addback)).then(render);
+    const keepGoing = e.target.closest('.keep-going');
+    if (keepGoing) {
+      delete keptOnToday[keepGoing.dataset.slot];
+      render();
+      const next = document.querySelector(`.tick[data-slot="${keepGoing.dataset.slot}"]`);
+      return next && next.focus();
+    }
     const nameTab = e.target.closest('.name-tab');
     if (nameTab) {
       selectedPartner = Number(nameTab.dataset.partner);
@@ -1056,6 +1095,7 @@ function boot() {
   window.addEventListener('hashchange', () => {
     confirmingCatchUp = false;
     reordering = false;
+    keptOnToday = {};
     render();
     window.scrollTo(0, 0);
     screenOpened(parseRoute(location.hash).name);

@@ -757,3 +757,57 @@ test('requests: opening the requests page asks the server for fresh ones', async
     assertEqual(asked, ['load']);
   });
 });
+
+// Today shows, for each reading, the earliest one still unread this week (Monday to today).
+const refOf = (week, d, slot) => displayRef(readingsFor(2027, week, d)[slot].ref);
+const todayRefs = el => [...el.querySelectorAll('main .readings .ref')].map(r => r.textContent);
+const todayLabels = el => [...el.querySelectorAll('main .readings .track > span:first-child')].map(s => s.textContent);
+
+test('today: each reading is the earliest unread one this week', () => {
+  // Thursday of week 1: Old Testament read Monday and Tuesday; Psalm/Proverbs read Monday to Wednesday.
+  const p = done('2027-w01d1-ot', '2027-w01d2-ot', '2027-w01d1-ps', '2027-w01d2-pr', '2027-w01d3-ps');
+  const el = renderToday(new Date(2027, 0, 7, 9), p, SETTINGS, NO_SYNC);
+  assertEqual(todayRefs(el), [refOf(1, 1, 0), refOf(1, 3, 1), refOf(1, 4, 2)]);
+  assertEqual(todayLabels(el), ['New Testament · Monday’s reading', 'Old Testament · Wednesday’s reading', 'Proverbs']);
+  assertEqual(el.querySelectorAll('.keep-going').length, 0, 'no button until a catch-up reading is ticked');
+});
+
+test('today: each Monday starts fresh, and a skipped Monday carries into Tuesday', () => {
+  const monday = renderToday(new Date(2027, 0, 11, 9), {}, SETTINGS, NO_SYNC);
+  assertEqual(todayRefs(monday), [0, 1, 2].map(s => refOf(2, 1, s)), 'last week is never pulled in');
+  assertEqual(todayLabels(monday), ['New Testament', 'Old Testament', 'Psalm']);
+  const tuesday = renderToday(new Date(2027, 0, 12, 9), {}, SETTINGS, NO_SYNC);
+  assertEqual(todayRefs(tuesday), [0, 1, 2].map(s => refOf(2, 1, s)));
+  assertEqual(todayLabels(tuesday)[0], 'New Testament · Monday’s reading');
+});
+
+test('today: caught up shows today’s readings, ticked', () => {
+  const ids = [];
+  for (let d = 1; d <= 3; d++) readingsFor(2027, 1, d).forEach(r => ids.push(r.id));
+  const el = renderToday(new Date(2027, 0, 6, 9), done(...ids), SETTINGS, NO_SYNC);
+  assertEqual(todayRefs(el), [0, 1, 2].map(s => refOf(1, 3, s)));
+  assertEqual([...el.querySelectorAll('main .readings .tick')].map(t => t.getAttribute('aria-pressed')), ['true', 'true', 'true']);
+});
+
+test('today: a catch-up reading ticked here stays, with a button to keep catching up', () => {
+  const p = done('2027-w01d1-nt');
+  const el = renderToday(new Date(2027, 0, 7, 9), p, SETTINGS, NO_SYNC, { 0: '2027-w01d1-nt' });
+  assertEqual(todayRefs(el)[0], refOf(1, 1, 0), 'Monday’s stays so it can be unticked');
+  assertEqual(el.querySelector('main .readings .tick').getAttribute('aria-pressed'), 'true');
+  const keep = el.querySelector('.keep-going');
+  assertEqual(keep.dataset.slot, '0');
+  assertIncludes(keep.textContent, 'Keep catching up');
+  assertIncludes(keep.textContent, refOf(1, 2, 0));
+  assertEqual(el.querySelectorAll('.keep-going').length, 1);
+  const moved = renderToday(new Date(2027, 0, 7, 9), p, SETTINGS, NO_SYNC, {});
+  assertEqual(todayRefs(moved)[0], refOf(1, 2, 0), 'after Keep catching up, the next one');
+  const caughtUp = renderToday(new Date(2027, 0, 4, 9), p, SETTINGS, NO_SYNC, { 0: '2027-w01d1-nt' });
+  assertEqual(caughtUp.querySelectorAll('.keep-going').length, 0, 'nothing left to catch up on, no button');
+  const elsewhere = renderToday(new Date(2027, 0, 14, 9), {}, SETTINGS, NO_SYNC, { 0: '2027-w01d1-nt' });
+  assertEqual(todayRefs(elsewhere)[0], refOf(2, 1, 0), 'a kept reading from another week is ignored');
+});
+
+test('today: New Testament only shows just the New Testament row', () => {
+  const el = renderToday(new Date(2027, 0, 7, 9), {}, { showLinks: true, ntOnly: true }, NO_SYNC);
+  assertEqual(todayRefs(el), [refOf(1, 1, 0)]);
+});
