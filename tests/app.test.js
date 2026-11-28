@@ -811,3 +811,15 @@ test('today: New Testament only shows just the New Testament row', () => {
   const el = renderToday(new Date(2027, 0, 7, 9), {}, { showLinks: true, ntOnly: true }, NO_SYNC);
   assertEqual(todayRefs(el), [refOf(1, 1, 0)]);
 });
+
+test('today: the week grid outlines the squares for the readings shown, and today stays bold', () => {
+  const p = done('2027-w01d1-ot', '2027-w01d2-ot', '2027-w01d1-ps', '2027-w01d2-pr', '2027-w01d3-ps');
+  const el = renderToday(new Date(2027, 0, 7, 9), p, SETTINGS, NO_SYNC);
+  assertEqual([...el.querySelectorAll('.grid .cell.shown')].map(c => c.dataset.id), ['2027-w01d1-nt', '2027-w01d3-ot', '2027-w01d4-pr']);
+  assertEqual([...el.querySelectorAll('.grid .day.now')].map(d => d.textContent), ['Thu']);
+  assertEqual(el.querySelectorAll('.grid .cell.now').length, 0, 'the whole column is no longer outlined');
+  const ntOnly = renderToday(new Date(2027, 0, 7, 9), p, { showLinks: true, ntOnly: true }, NO_SYNC);
+  assertEqual([...ntOnly.querySelectorAll('.grid .cell.shown')].map(c => c.dataset.id), ['2027-w01d1-nt']);
+  const weekend = renderToday(new Date(2027, 0, 9, 9), p, SETTINGS, NO_SYNC);
+  assertEqual(weekend.querySelectorAll('.grid .cell.shown').length, 0, 'weekends show no readings, so nothing is outlined');
+});

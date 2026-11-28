@@ -206,8 +206,11 @@ function todaysRows(year, week, weekday, progress, kept = {}) {
   });
 }
 
-function todayList(day, progress, partners, settings, kept) {
-  const rows = todaysRows(day.year, day.week, day.weekday, progress, kept).filter(r => inTracks(r.item.id, tracksFor(settings)));
+function shownRows(day, progress, settings, kept) {
+  return todaysRows(day.year, day.week, day.weekday, progress, kept).filter(r => inTracks(r.item.id, tracksFor(settings)));
+}
+
+function todayList(day, rows, progress, partners, settings) {
   return h('ul', { class: 'readings' }, rows.map(r => {
     const when = r.day === day.weekday ? null : `${dateFor(day.year, day.week, r.day).toLocaleDateString('en-US', { weekday: 'long' })}’s reading`;
     const more = r.next ? h('button', { type: 'button', class: 'keep-going', dataset: { slot: String(r.slot) } },
@@ -228,7 +231,8 @@ function catchUpLine(progress, now, settings) {
   return n ? h('p', { class: 'catch' }, h('a', { href: '#/catchup', text: `${plural(n, 'reading')} to catch up` })) : null;
 }
 
-function weekGrid(year, week, now, progress, partners, settings) {
+// shownIds: the readings shown on Today; their squares get an ink outline.
+function weekGrid(year, week, now, progress, partners, settings, shownIds = []) {
   const tracks = tracksFor(settings);
   const day = planDayForDate(now);
   const today = day.status === 'reading' && day.year === year && day.week === week ? day.weekday : 0;
@@ -241,7 +245,7 @@ function weekGrid(year, week, now, progress, partners, settings) {
     h('span', { class: `label ${cls}`, text: label }),
     [1, 2, 3, 4, 5].map(d => {
       const id = readingsFor(year, week, d)[r].id;
-      return h('span', { class: `cell ${cls}${d === today ? ' now' : ''}` },
+      return h('span', { class: `cell ${cls}${shownIds.includes(id) ? ' shown' : ''}`, dataset: { id } },
         h('i', { class: isDone(progress, id) ? 'me on' : 'me' }),
         shown ? h('i', { class: `her ${shown.pattern}${isDone(shown.progress, id) ? ' on' : ''}` }) : null);
     }),
@@ -335,8 +339,9 @@ function renderToday(now, progress, settings, syncState, kept = keptOnToday) {
   }
 
   append(root.querySelector('header'), h('p', { class: 'seq', text: `Week ${day.week}, day ${day.weekday}` }));
-  append(main, todayList(day, progress, partners, settings, kept),
-    weekGrid(day.year, day.week, now, progress, partners, settings),
+  const rows = shownRows(day, progress, settings, kept);
+  append(main, todayList(day, rows, progress, partners, settings),
+    weekGrid(day.year, day.week, now, progress, partners, settings, rows.map(r => r.item.id)),
     catchUpLine(progress, now, settings));
   return root;
 }
