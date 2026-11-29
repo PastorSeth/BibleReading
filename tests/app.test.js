@@ -305,12 +305,39 @@ test('app: catch me up setting shows the count and asks to confirm', () => withE
   assertIncludes(none.textContent, "You're all caught up");
 }));
 
-test('app: weekend catch-up list starts with the newest week', () => {
-  const sat = renderToday(new Date(2027, 0, 16), {}, SETTINGS, NO_SYNC); // after week 2, nothing read
-  const heads = [...sat.querySelectorAll('main .day-head')].map(x => x.textContent);
-  assertEqual(heads[0], 'Monday, January 11');
-  assertEqual(sat.querySelectorAll('main .readings button.tick').length, 6);
-  assertIncludes(sat.textContent, 'See all 10');
+test('weekend: catch-up shows only this week, grouped by reading', () => {
+  // Saturday after week 2. Week 1 is all unread (and must not appear). In week 2: New Testament read Monday,
+  // Old Testament read Monday and Tuesday, Psalm/Proverbs read Monday to Thursday.
+  const p = done('2027-w02d1-nt', '2027-w02d1-ot', '2027-w02d2-ot',
+    '2027-w02d1-ps', '2027-w02d2-pr', '2027-w02d3-ps', '2027-w02d4-pr');
+  const sat = renderToday(new Date(2027, 0, 16, 9), p, SETTINGS, NO_SYNC);
+  const groups = [...sat.querySelectorAll('main .catch-group')];
+  assertEqual(groups.map(g => g.querySelector('h3').textContent), ['New Testament', 'Old Testament', 'Psalms and Proverbs']);
+  const refs = g => [...g.querySelectorAll('.ref')].map(r => r.textContent);
+  assertEqual(refs(groups[0]), [2, 3, 4, 5].map(d => refOf(2, d, 0)));
+  assertEqual(refs(groups[1]), [3, 4, 5].map(d => refOf(2, d, 1)));
+  assertEqual(refs(groups[2]), [refOf(2, 5, 2)]);
+  assertEqual([...groups[0].querySelectorAll('.track > span:first-child')].map(s => s.textContent),
+    ['Tuesday’s reading', 'Wednesday’s reading', 'Thursday’s reading', 'Friday’s reading']);
+  const lastWeek = [];
+  for (let d = 1; d <= 5; d++) [0, 1, 2].forEach(slot => lastWeek.push(refOf(1, d, slot)));
+  assert(![...sat.querySelectorAll('main .ref')].some(r => lastWeek.includes(r.textContent)), 'nothing from last week');
+  assert(!sat.textContent.includes('See all'), 'no See all link');
+});
+
+test('weekend: a caught-up week, New Testament only, and readings ticked here staying put', () => {
+  const all = [];
+  for (let d = 1; d <= 5; d++) readingsFor(2027, 2, d).forEach(r => all.push(r.id));
+  const caughtUp = renderToday(new Date(2027, 0, 16, 9), done(...all), SETTINGS, NO_SYNC);
+  assert(!caughtUp.textContent.includes('To catch up'), 'nothing to catch up on this week');
+  const nt = renderToday(new Date(2027, 0, 16, 9), {}, { showLinks: true, ntOnly: true }, NO_SYNC);
+  assertEqual([...nt.querySelectorAll('main .catch-group h3')].map(x => x.textContent), ['New Testament']);
+  const p = done('2027-w02d1-nt');
+  const stayed = renderToday(new Date(2027, 0, 16, 9), p, SETTINGS, NO_SYNC, {}, new Set(['2027-w02d1-nt']));
+  const first = stayed.querySelector('main .catch-group .readings li');
+  assertEqual(first.querySelector('.ref').textContent, refOf(2, 1, 0), 'a reading ticked here stays so it can be unticked');
+  assertEqual(first.querySelector('.tick').getAttribute('aria-pressed'), 'true');
+  assertEqual(first.querySelector('.tick').dataset.stay, '');
 });
 
 test("app: the plan page counts a day's passages as one reading", () => {

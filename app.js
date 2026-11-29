@@ -41,6 +41,7 @@ const ERROR_MESSAGES = {
 let selectedPartner = 0;
 let confirmingCatchUp = false; // the "Catch me up" confirm step is showing
 let reordering = false; // the Account page's "Change order" view is showing
+let stayOnPage = new Set(); // weekend catch-up readings ticked here: they stay (so they can be unticked) until you leave
 let keptOnToday = {};   // Today's catch-up readings just ticked, by row (0 NT, 1 OT, 2 Psalm/Proverbs): they stay until "Keep catching up"
 
 /* ---------- Small DOM helpers ---------- */
@@ -170,7 +171,8 @@ function topBar(syncState) {
   return h('div', { class: 'bar' }, h('span', { text: 'Bible Reading' }), marker);
 }
 
-// opts.when: which day an earlier reading is from ("Monday’s reading"); opts.more: something under the reference.
+// opts.when: which day an earlier reading is from ("Monday’s reading"), after the track name;
+// opts.label: a line in place of the track name; opts.more: something under the reference.
 function readingRow(item, done, partners, settings, opts = {}) {
   const links = settings.showLinks
     ? bibliaLinks(item.ref).map(l =>
@@ -181,7 +183,7 @@ function readingRow(item, done, partners, settings, opts = {}) {
       icon('check')),
     h('div', { class: 'what' },
       h('div', { class: 'ref', text: displayRef(item.ref) }),
-      h('div', { class: 'track' }, h('span', { text: opts.when ? `${item.label} · ${opts.when}` : item.label }), links),
+      h('div', { class: 'track' }, h('span', { text: opts.label || (opts.when ? `${item.label} · ${opts.when}` : item.label) }), links),
       opts.more || null),
     partnerTags(partners, item.id));
 }
@@ -210,9 +212,33 @@ function shownRows(day, progress, settings, kept) {
   return todaysRows(day.year, day.week, day.weekday, progress, kept).filter(r => inTracks(r.item.id, tracksFor(settings)));
 }
 
+// "Monday’s reading", for a reading's own day.
+function dayOfReading(item) {
+  const p = parseItemId(item.id);
+  return `${dateFor(p.year, p.week, p.weekday).toLocaleDateString('en-US', { weekday: 'long' })}’s reading`;
+}
+
+/* The weekend's "To catch up": only this week's readings still unread,
+   grouped by reading (New Testament, Old Testament, Psalms and Proverbs),
+   each in day order. One ticked here stays until you leave the page. */
+function weekendCatchUp(day, progress, partners, settings, stay) {
+  const groups = [[0, 'New Testament'], [1, 'Old Testament'], [2, 'Psalms and Proverbs']].map(([slot, title]) => {
+    const items = [1, 2, 3, 4, 5].map(d => readingsFor(day.year, day.week, d)[slot])
+      .filter(r => inTracks(r.id, tracksFor(settings)) && (!isDone(progress, r.id) || stay.has(r.id)));
+    if (!items.length) return null;
+    return h('section', { class: 'catch-group' }, h('h3', { class: 'day-head', text: title }),
+      h('ul', { class: 'readings' }, items.map(item => {
+        const row = readingRow(item, isDone(progress, item.id), partners, settings, { label: dayOfReading(item) });
+        row.querySelector('.tick').dataset.stay = '';
+        return row;
+      })));
+  }).filter(Boolean);
+  return groups.length ? [h('h2', { text: 'To catch up' }), groups] : null;
+}
+
 function todayList(day, rows, progress, partners, settings) {
   return h('ul', { class: 'readings' }, rows.map(r => {
-    const when = r.day === day.weekday ? null : `${dateFor(day.year, day.week, r.day).toLocaleDateString('en-US', { weekday: 'long' })}’s reading`;
+    const when = r.day === day.weekday ? null : dayOfReading(r.item);
     const more = r.next ? h('button', { type: 'button', class: 'keep-going', dataset: { slot: String(r.slot) } },
       'Keep catching up', h('span', { class: 'muted', text: ` · ${displayRef(r.next.ref)}` }), icon('next')) : null;
     const row = readingRow(r.item, isDone(progress, r.item.id), partners, settings, { when, more });
@@ -293,7 +319,7 @@ function newestWeekFirst(groups) {
 
 /* ---------- Screens ---------- */
 
-function renderToday(now, progress, settings, syncState, kept = keptOnToday) {
+function renderToday(now, progress, settings, syncState, kept = keptOnToday, stay = stayOnPage) {
   const day = planDayForDate(now);
   const partners = mutualPartners(syncState);
   const root = h('div', { class: 'screen' }, h('header', null, topBar(syncState)));
@@ -320,19 +346,7 @@ function renderToday(now, progress, settings, syncState, kept = keptOnToday) {
   append(root.querySelector('header'), h('h1', { text: longDate(now) }));
   if (day.status === 'weekend') {
     append(root.querySelector('header'), h('p', { class: 'seq', text: 'Weekend. Catch up or rest.' }));
-    const behind = settings.hideBehind ? [] : catchUpIds(progress, now, tracksFor(settings));
-    if (behind.length) {
-      append(main, h('h2', { text: 'To catch up' }));
-      let shown = 0;
-      newestWeekFirst(itemsForIds(behind)).forEach(g => {
-        if (shown >= 6) return;
-        const items = g.items.slice(0, 6 - shown);
-        shown += items.length;
-        append(main, h('h3', { class: 'day-head', text: longDate(dateFor(g.year, g.week, g.weekday)) }),
-          readingList(items, progress, partners, settings));
-      });
-      if (behind.length > 6) append(main, h('p', { class: 'catch' }, h('a', { href: '#/catchup', text: `See all ${catchUpDays(progress, now, tracksFor(settings))}` })));
-    }
+    if (!settings.hideBehind) append(main, weekendCatchUp(day, progress, partners, settings, stay));
     append(main, h('h2', { text: `Monday, ${shortDate(dateFor(day.year, day.nextWeek, 1))}` }), previewList(day.year, day.nextWeek, 1, settings));
     append(main, weekGrid(day.year, day.week, now, progress, partners, settings));
     return root;
@@ -981,6 +995,7 @@ function renderSoon(ms) {
 function toggleReading(button) {
   const id = button.dataset.id;
   if (button.dataset.slot !== undefined) keptOnToday[button.dataset.slot] = id; // a Today row: stays put
+  if (button.dataset.stay !== undefined) stayOnPage.add(id); // a weekend catch-up row: stays put
   const nowDone = !isDone(getProgress(), id);
   setDone(id, nowDone);
   noteLocalChange();
@@ -1101,6 +1116,7 @@ function boot() {
     confirmingCatchUp = false;
     reordering = false;
     keptOnToday = {};
+    stayOnPage = new Set();
     render();
     window.scrollTo(0, 0);
     screenOpened(parseRoute(location.hash).name);
