@@ -41,6 +41,7 @@ const ERROR_MESSAGES = {
 let selectedPartner = 0;
 let confirmingCatchUp = false; // the "Catch me up" confirm step is showing
 let reordering = false; // the Account page's "Change order" view is showing
+let celebratedWeek = null; // the week whose "all caught up" card has already arrived (so redraws don't replay it)
 let stayOnPage = new Set(); // weekend catch-up readings ticked here: they stay (so they can be unticked) until you leave
 let keptOnToday = {};   // Today's catch-up readings just ticked, by row (0 NT, 1 OT, 2 Psalm/Proverbs): they stay until "Keep catching up"
 
@@ -236,6 +237,16 @@ function weekendCatchUp(day, progress, partners, settings, stay) {
   return groups.length ? [h('h2', { text: 'To catch up' }), groups] : null;
 }
 
+// Twelve small squares in the three reading colors that burst up from the card, then vanish.
+function celebrationBurst() {
+  const colors = ['nt', 'ot', 'wis'];
+  return h('span', { class: 'burst', 'aria-hidden': 'true' }, Array.from({ length: 12 }, (_, i) => {
+    const angle = (-165 + i * (150 / 11)) * Math.PI / 180;
+    const reach = i % 2 ? 78 : 118;
+    return h('i', { style: `--x:${Math.round(Math.cos(angle) * reach)}px;--y:${Math.round(Math.sin(angle) * reach)}px;--c:var(--${colors[i % 3]});--d:${(i % 4) * 45}ms` });
+  }));
+}
+
 function todayList(day, rows, progress, partners, settings) {
   return h('ul', { class: 'readings' }, rows.map(r => {
     const when = r.day === day.weekday ? null : dayOfReading(r.item);
@@ -348,13 +359,18 @@ function renderToday(now, progress, settings, syncState, kept = keptOnToday, sta
     append(root.querySelector('header'), h('p', { class: 'seq', text: 'Weekend. Catch up or rest.' }));
     append(main, weekendCatchUp(day, progress, partners, settings, stay)); // just this week, so it shows even when hiding how far behind
     const nextMonday = shortDate(dateFor(day.year, day.nextWeek, 1));
-    // The whole week read: a well done in place of Monday's readings.
+    // The whole week read: a well done in place of Monday's readings. The first time it
+    // shows (each time the week is finished) it arrives with a little celebration.
     if (weekItemIds(day.year, day.week).filter(id => inTracks(id, tracksFor(settings))).every(id => isDone(progress, id))) {
-      append(main, h('section', { class: 'caught-up' },
+      const arrive = celebratedWeek !== `${day.year}-${day.week}`;
+      celebratedWeek = `${day.year}-${day.week}`;
+      append(main, h('section', { class: `caught-up${arrive ? ' arrive' : ''}` },
+        arrive ? celebrationBurst() : null,
         h('p', { class: 'caught-up-label', text: `Week ${day.week} · done` }),
         h('p', { class: 'caught-up-title', text: 'Great job! You’re all caught up!' }),
         h('p', { class: 'muted', text: `The next readings start Monday, ${nextMonday}.` })));
     } else {
+      celebratedWeek = null;
       append(main, h('h2', { text: `Monday, ${nextMonday}` }), previewList(day.year, day.nextWeek, 1, settings));
     }
     append(main, weekGrid(day.year, day.week, now, progress, partners, settings));

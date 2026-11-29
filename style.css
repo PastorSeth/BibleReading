@@ -105,6 +105,18 @@ main > .readings:first-child { margin-top: 18px; }
 .caught-up-label { margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--pen); }
 .caught-up-title { font-family: var(--display); font-size: 22px; font-weight: 700; line-height: 1.15; margin: 0 0 4px; text-wrap: balance; }
 .caught-up .muted { margin: 0; font-size: 15px; }
+/* The card's arrival, once per finished week: an e-ink refresh (ink, then paper,
+   stepped like the tick boxes), the words pressing in, and twelve squares in the
+   reading colors bursting up from the card. None of it with reduced motion. */
+.caught-up { position: relative; }
+.caught-up.arrive { animation: card-refresh 260ms steps(1, end) both; }
+@keyframes card-refresh { 0% { background: var(--ink); } 50% { background: var(--paper); } }
+.caught-up.arrive .caught-up-title { transform-origin: left center; animation: press-in 330ms 240ms steps(3, end) both; }
+@keyframes press-in { from { opacity: 0; transform: scale(1.1); } to { opacity: 1; transform: none; } }
+.burst { position: absolute; left: 50%; top: 0; width: 0; height: 0; z-index: 2; pointer-events: none; }
+.burst i { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; background: var(--c); opacity: 0; animation: burst 720ms calc(260ms + var(--d)) steps(6, end) forwards; }
+@keyframes burst { 0% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)); } }
+@media (prefers-reduced-motion: reduce) { .caught-up.arrive, .caught-up.arrive .caught-up-title { animation: none; } .burst { display: none; } }
 /* Today: after ticking a catch-up reading, a prompt brings the next one. */
 .readings li:has(.keep-going) { align-items: flex-start; } /* the tick stays beside the reference */
 .keep-going { margin-top: 10px; display: inline-flex; align-items: center; gap: 4px; font: inherit; font-size: 15px; font-weight: 700; color: var(--ink); background: none; border: 1.5px solid var(--ink); border-radius: 0; padding: 6px 8px 6px 10px; cursor: pointer; }
