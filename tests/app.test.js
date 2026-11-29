@@ -158,7 +158,7 @@ test('app: plan view', () => {
 
 test('app: plan year switch', () => {
   const el = renderPlan(2027, new Date(2028, 0, 5), done('2027-w01d1-nt'));
-  assertIncludes(el.querySelector('h1').textContent, '2027');
+  assertEqual(el.querySelector('h1').textContent, 'The M260 Plan', 'the year shows in the switch, not the title');
   const years = [...el.querySelectorAll('.years a')].map(a => [a.textContent, a.getAttribute('href'), a.getAttribute('aria-current')]);
   assertEqual(years, [['2026', '#/plan/2026', null], ['2027', '#/plan/2027', 'page'], ['2028', '#/plan/2028', null]]);
   assertEqual(renderPlan(2026, new Date(2026, 5, 1), {}).querySelectorAll('.years').length, 0, 'no switch while there is only one year');
@@ -867,4 +867,9 @@ test('weekend: all caught up says so in place of Monday’s readings', () => {
   const ntDone = done(...week2.filter(r => r.track === 'nt').map(r => r.id));
   assert(renderToday(sat, ntDone, { showLinks: true, ntOnly: true }, NO_SYNC).querySelector('main .caught-up'), 'New Testament only counts just the New Testament');
   assertEqual(renderToday(sat, {}, { showLinks: true, hideBehind: true }, NO_SYNC).querySelectorAll('main .caught-up').length, 0, 'not caught up stays quiet when hiding how far behind');
+});
+
+test('plan: the Plan tab is titled "The M260 Plan" whatever the year', () => {
+  assertEqual(renderPlan(2026, new Date(2026, 10, 28), {}).querySelector('h1').textContent, 'The M260 Plan');
+  assertEqual(renderPlan(2027, new Date(2027, 0, 6), {}).querySelector('h1').textContent, 'The M260 Plan');
 });

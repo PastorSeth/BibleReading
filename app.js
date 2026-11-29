@@ -410,7 +410,7 @@ function renderPlan(year, now, progress, settings = {}) {
   for (let y = FIRST_YEAR; y <= lastYear; y++) years.push(y);
   return h('div', { class: 'screen' },
     h('header', null, h('div', { class: 'bar' }, h('span', { text: 'Bible Reading' })),
-      h('h1', { text: `The ${year} plan` }),
+      h('h1', { text: 'The M260 Plan' }),
       h('p', { class: 'seq', text: `${READING_DAYS} readings, Monday to Friday, ${planRange(year)}.` }),
       years.length > 1 ? h('nav', { class: 'years', 'aria-label': 'Years' }, years.map(y =>
         h('a', { href: `#/plan/${y}`, 'aria-current': y === year ? 'page' : null, text: String(y) }))) : null),
