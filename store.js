@@ -17,7 +17,7 @@ const KEYS = {
   dismissed: 'br27.dismissed',       // { account: [requester, ...] }, lowercased
 };
 
-const DEFAULT_SETTINGS = { showLinks: true, hideBehind: false, ntOnly: false };
+const DEFAULT_SETTINGS = { showLinks: true, hideBehind: true, ntOnly: false };
 
 function readJSON(key, fallback) {
   try {

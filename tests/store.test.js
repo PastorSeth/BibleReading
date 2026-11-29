@@ -49,16 +49,16 @@ test('store: corrupt storage', () => withCleanStore(() => {
 }));
 
 test('store: settings defaults', () => withCleanStore(() => {
-  assertEqual(getSettings(), { showLinks: true, hideBehind: false, ntOnly: false });
+  assertEqual(getSettings(), { showLinks: true, hideBehind: true, ntOnly: false }, 'hiding how far behind is on for a new phone');
   saveSettings({ showLinks: false });
-  assertEqual(getSettings(), { showLinks: false, hideBehind: false, ntOnly: false });
-  saveSettings({ hideBehind: true, ntOnly: true });
-  assertEqual(getSettings(), { showLinks: false, hideBehind: true, ntOnly: true });
+  assertEqual(getSettings(), { showLinks: false, hideBehind: true, ntOnly: false });
+  saveSettings({ hideBehind: false, ntOnly: true });
+  assertEqual(getSettings(), { showLinks: false, hideBehind: false, ntOnly: true }, 'and stays off once someone turns it off');
 }));
 
 test('store: an old translation setting is ignored', () => withCleanStore(() => {
   localStorage.setItem('br27.settings', '{"translation":"kjv","showLinks":true}');
-  assertEqual(getSettings(), { showLinks: true, hideBehind: false, ntOnly: false });
+  assertEqual(getSettings(), { showLinks: true, hideBehind: true, ntOnly: false });
 }));
 
 test('store: account', () => withCleanStore(() => {
