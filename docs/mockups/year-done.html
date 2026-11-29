@@ -81,11 +81,12 @@
       const d = near + r() * (far - near);
       const dx = Math.cos(a) * d, dy = Math.sin(a) * d;
       const color = i % 5 === 4 ? 'var(--pen)' : COLORS[i % 3];
-      bit(stage, x - size / 2, y - size / 2, size, color).animate([
+      const el = bit(stage, x - size / 2, y - size / 2, size, color);
+      el.animate([
         { opacity: 1, transform: 'translate(0,0) rotate(0deg)' },
         { opacity: 1, offset: 0.65, transform: `translate(${dx}px,${dy}px) rotate(90deg)` },
         { opacity: 0, transform: `translate(${dx}px,${dy + fall}px) rotate(180deg)` },
-      ], { duration: ms, delay: t, easing: steps(9) });
+      ], { duration: ms, delay: t, easing: steps(9) }).onfinish = () => el.remove();
     }
   }
 
@@ -121,7 +122,7 @@
   }
 
   let replayToken = 0;
-  function replay(stage, shape) {
+  function replay(stage, shape, extras = {}) {
     const token = ++replayToken;
     flash(stage);
     const order = pretendYear().sort((a, b) => a.t - b.t);
@@ -162,11 +163,13 @@
       while (n < at.length && at[n] <= e) n++;
       if (n > 0 && n < at.length) { riffle.textContent = refOf(order[n - 1]); count.textContent = `${n} of 260`; }
       if (n < at.length) return requestAnimationFrame(frame);
-      finale(stage, shapeBox, riffle, count, textTop, refOf(order[order.length - 1]), skipped);
+      finale(stage, shapeBox, riffle, count, textTop, refOf(order[order.length - 1]), skipped, extras, { cx: ox + 11.5 * cell, cy: oy + 10.5 * cell, token });
     };
     requestAnimationFrame(frame);
   }
-  function finale(stage, shapeBox, riffle, count, top, lastRef, quick) {
+  function finale(stage, shapeBox, riffle, count, top, lastRef, quick, extras = {}, at = {}) {
+    if (extras.rays) rays(stage, at.cx, at.cy, quick ? 0 : 420);
+    if (extras.fireworks) setTimeout(() => fireworksLoop(stage, at.token), quick ? 0 : 1200);
     riffle.textContent = lastRef;
     count.textContent = '260 of 260';
     const wait = quick ? 0 : 1;
@@ -188,7 +191,40 @@
     }, 700 * wait);
   }
 
+  // Option C's lines: 16 thin ochre rays drawn out around the cross, pulsing twice, then staying.
+  function rays(stage, cx, cy, delay) {
+    for (let k = 0; k < 16; k++) {
+      const deg = k * 22.5;
+      const ray = h('i', { class: 'ray', style: `left:${cx}px;top:${cy - 1.5}px` });
+      stage.prepend(ray);
+      ray.animate([
+        { opacity: 1, transform: `rotate(${deg}deg) translateX(124px) scaleX(0)` },
+        { opacity: 1, offset: 0.3, transform: `rotate(${deg}deg) translateX(124px) scaleX(1)` },
+        { opacity: 0.25, offset: 0.55, transform: `rotate(${deg}deg) translateX(124px) scaleX(1)` },
+        { opacity: 1, offset: 0.8, transform: `rotate(${deg}deg) translateX(124px) scaleX(1)` },
+        { opacity: 1, transform: `rotate(${deg}deg) translateX(124px) scaleX(1)` },
+      ], { duration: 1400, delay: delay + (k % 2) * 80, easing: steps(8), fill: 'forwards' });
+    }
+  }
+  // Fireworks that keep going until Close: a burst every second or so, to either side of the
+  // cross and above the words, never over them. They pause while the screen is hidden.
+  function fireworksLoop(stage, token) {
+    const r = rng(21);
+    const next = () => {
+      if (token !== replayToken || !stage.isConnected) return;
+      if (!document.hidden) {
+        side = !side; // alternate sides so the sky stays balanced
+        const x = side ? 45 + r() * 70 : 245 + r() * 70;
+        burst(stage, x, 50 + r() * 230, 26, 0, r, { size: 8, near: 40, far: 100, fall: 45, ms: 1300 });
+      }
+      setTimeout(next, 420 + r() * 480);
+    };
+    let side = r() < 0.5;
+    next();
+  }
+
   const OPTIONS = [
+    ['Cross + lines + fireworks', stage => replay(stage, 'cross', { rays: true, fireworks: true })],
     ['Your year: cross', stage => replay(stage, 'cross')],
     ['Your year: quilt', stage => replay(stage, 'quilt')],
     ['Now: the quilt', stage => {
