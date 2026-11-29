@@ -907,7 +907,7 @@ function renderAbout() {
     h('header', null, h('div', { class: 'bar' }, backLink()), h('h1', { text: 'About this reading plan' })),
     h('main', { class: 'extras about' },
       h('section', null, h('h2', { text: 'The M260 Reading Plan' }),
-        h('p', { text: 'I love the Bible, but I also have crippling ADHD, and I’ve always struggled to find a reading plan that works with my brain. So I made one.' }),
+        h('p', { text: 'I love the Bible, but I also have crippling ADHD. I’ve always struggled to find a reading plan that works for me. So I made one!' }),
         h('p', { text: 'The M260 combines my favorite parts of two plans. It has the organized structure of the M’Cheyne plan, reading from different parts of the Bible each day, and the steady pace and outline of the F260 plan from Replicate Ministries. I believe the result is the perfect Bible reading plan.' }),
         h('p', { text: 'Each weekday has three short readings: one from the New Testament, one from the Old Testament, and a Psalm or Proverbs. That’s 260 days a year, Monday to Friday. Weekends are left open for catching up or resting, and the plan starts again on the first Monday of January each year.' })),
       h('section', null, h('h2', { text: 'Old Testament' }),
