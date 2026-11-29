@@ -346,7 +346,7 @@ function renderToday(now, progress, settings, syncState, kept = keptOnToday, sta
   append(root.querySelector('header'), h('h1', { text: longDate(now) }));
   if (day.status === 'weekend') {
     append(root.querySelector('header'), h('p', { class: 'seq', text: 'Weekend. Catch up or rest.' }));
-    if (!settings.hideBehind) append(main, weekendCatchUp(day, progress, partners, settings, stay));
+    append(main, weekendCatchUp(day, progress, partners, settings, stay)); // just this week, so it shows even when hiding how far behind
     const nextMonday = shortDate(dateFor(day.year, day.nextWeek, 1));
     // The whole week read: a well done in place of Monday's readings.
     if (weekItemIds(day.year, day.week).filter(id => inTracks(id, tracksFor(settings))).every(id => isDone(progress, id))) {

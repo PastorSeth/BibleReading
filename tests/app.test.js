@@ -432,12 +432,12 @@ test('app: a plan that ends next January says which year', () => {
 const NT_ONLY = { showLinks: true, ntOnly: true };
 const HIDE = { showLinks: true, hideBehind: true };
 
-test('settings: hide how far behind removes the catch-up line and weekend list', () => {
-  const wed = renderToday(new Date(2027, 0, 6, 9), {}, HIDE, NO_SYNC).textContent;
-  assert(!/catch up/i.test(wed), 'no catch-up line');
+test('settings: hide how far behind removes only the weekday catch-up line', () => {
+  const wed = renderToday(new Date(2027, 0, 6, 9), {}, HIDE, NO_SYNC);
+  assertEqual(wed.querySelectorAll('main .catch').length, 0, 'no "readings to catch up" line');
   const sat = renderToday(new Date(2027, 0, 16), {}, HIDE, NO_SYNC);
-  assert(!sat.textContent.includes('To catch up'), 'no weekend catch-up list');
-  assertEqual(sat.querySelectorAll('main .readings button.tick').length, 0);
+  assertIncludes(sat.textContent, 'To catch up', 'the weekend list (this week only) still shows');
+  assertEqual(sat.querySelectorAll('main .catch-group .readings button.tick').length, 15);
 });
 
 test('settings: New Testament only on Today and Week', () => {
