@@ -20,6 +20,17 @@
   .stamp { position: absolute; left: 50%; top: 84px; width: 230px; margin-left: -115px; padding: 8px 0 12px; border: 5px solid var(--pen); outline: 2px solid var(--pen); outline-offset: 4px; color: var(--pen); text-align: center; font-family: var(--display); }
   .stamp span { display: block; font-size: 28px; letter-spacing: .3em; }
   .stamp b { display: block; font-size: 66px; line-height: .9; letter-spacing: .05em; }
+  /* Your year, replayed */
+  .ghost { position: absolute; display: block; box-shadow: inset 0 0 0 1px var(--faint); }
+  .riffle { position: absolute; left: 0; right: 0; margin: 0; text-align: center; font-family: var(--display); font-weight: 700; font-size: 34px; line-height: 1.1; font-variant-numeric: lining-nums tabular-nums; }
+  .count { position: absolute; left: 0; right: 0; margin: 0; text-align: center; font-size: 15px; color: var(--ink-2); font-variant-numeric: lining-nums tabular-nums; }
+  .finale { position: absolute; left: 20px; right: 20px; text-align: center; }
+  .finale h2 { margin: 0 0 6px; font-family: var(--display); font-size: 30px; line-height: 1.1; text-wrap: balance; }
+  .finale p { margin: 0 0 6px; font-size: 15px; color: var(--ink-2); }
+  .finale .together { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); }
+  .finale .swatch { width: 12px; height: 12px; }
+  .finale .next { margin: 12px auto 16px; max-width: 30ch; }
+  .finale .next b { color: var(--ink); font-weight: 700; }
   .ray { position: absolute; display: block; width: 34px; height: 3px; background: var(--wis); transform-origin: 0 50%; opacity: 0; }
 </style>
 </head>
@@ -78,7 +89,108 @@
     }
   }
 
+  /* ---------- Your year, replayed ----------
+     A pretend year of checkmarks (the real one comes from each tick's saved time):
+     mostly read each morning, a few weeks caught up on Saturday, and a summer lull
+     made up over two Saturdays. The last day is the final tick, Friday, January 1. */
+  function pretendYear() {
+    const r = rng(5), DAY = 86400000, HOUR = 3600000, start = new Date(2026, 0, 5).getTime();
+    const sat = week => start + (week * 7 + 5) * DAY + (9 + r() * 3) * HOUR;
+    const days = [];
+    for (let i = 0; i < 260; i++) {
+      const week = Math.floor(i / 5), wd = i % 5;
+      let t = start + (week * 7 + wd) * DAY + (6 + r() * 3) * HOUR;
+      if ([8, 9, 17, 33, 40, 46].includes(week) && wd >= 2) t = sat(week);
+      if (week === 25) t = sat(27);
+      if (week === 26 || week === 27) t = sat(28) + (week - 26) * HOUR;
+      days.push({ week: week + 1, weekday: wd + 1, t });
+    }
+    return days;
+  }
+  // Where each finished day lands, in order. The cross: 260 squares, from the foot up,
+  // each row from the middle out, so it rises as the year goes. The quilt: row by row.
+  function crossSlots() {
+    const cells = [];
+    for (let y = 0; y < 34; y++) for (let x = 0; x < 23; x++) if ((x >= 9 && x <= 13) || (y >= 8 && y <= 12)) cells.push([x, y]);
+    return cells.sort((a, b) => (b[1] - a[1]) || (Math.abs(a[0] - 11) - Math.abs(b[0] - 11)) || (a[0] - b[0]));
+  }
+  function quiltSlots() {
+    const cells = [];
+    for (let y = 0; y < 13; y++) for (let x = 0; x < 20; x++) cells.push([x, y]);
+    return cells;
+  }
+
+  let replayToken = 0;
+  function replay(stage, shape) {
+    const token = ++replayToken;
+    flash(stage);
+    const order = pretendYear().sort((a, b) => a.t - b.t);
+    const t0 = order[0].t, span = order[order.length - 1].t - t0;
+    const cross = shape === 'cross';
+    const slots = cross ? crossSlots() : quiltSlots();
+    const cell = cross ? 9 : 15, cols = cross ? 23 : 20, rows = cross ? 34 : 13;
+    const ox = (W - cols * cell) / 2, oy = cross ? 20 : 70;
+    const START = 420, RUN = 3000;
+    // Half steady, half your real tempo: pauses where you fell behind, jumps on catch-up Saturdays.
+    const at = order.map((d, k) => START + RUN * (0.5 * k / (order.length - 1) + 0.5 * (d.t - t0) / span));
+    const shapeBox = h('div', { class: 'shape' });
+    stage.append(shapeBox);
+    slots.forEach(([x, y]) => {
+      const g = h('i', { class: 'ghost', style: `left:${ox + x * cell}px;top:${oy + y * cell}px;width:${cell - 1}px;height:${cell - 1}px` });
+      shapeBox.append(g);
+      g.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 260 });
+    });
+    order.forEach((d, k) => {
+      const [x, y] = slots[k];
+      const sq = bit(shapeBox, ox + x * cell, oy + y * cell, cell - 1, COLORS[(x + y) % 3]);
+      sq.animate([{ opacity: 1 }, { opacity: 1 }], { duration: 1, delay: at[k], fill: 'forwards' });
+      sq.animate([{ background: 'var(--ink)' }, { background: 'var(--ink)' }], { duration: 110, delay: at[k] }); // each day lands with a tiny tick flash
+    });
+    const textTop = cross ? 344 : 300;
+    const riffle = h('p', { class: 'riffle', style: `top:${textTop}px` });
+    const count = h('p', { class: 'count', style: `top:${textTop + 46}px` });
+    stage.append(riffle, count);
+    const refOf = d => displayRef(readingsFor(2026, d.week, d.weekday)[0].ref);
+    const begin = performance.now();
+    let skipped = false;
+    stage.onclick = e => { if (!e.target.closest('.btn')) skipped = true; };
+    const frame = now => {
+      if (token !== replayToken) return;
+      const e = skipped ? Infinity : now - begin;
+      if (skipped) stage.getAnimations({ subtree: true }).forEach(a => a.finish());
+      let n = 0;
+      while (n < at.length && at[n] <= e) n++;
+      if (n > 0 && n < at.length) { riffle.textContent = refOf(order[n - 1]); count.textContent = `${n} of 260`; }
+      if (n < at.length) return requestAnimationFrame(frame);
+      finale(stage, shapeBox, riffle, count, textTop, refOf(order[order.length - 1]), skipped);
+    };
+    requestAnimationFrame(frame);
+  }
+  function finale(stage, shapeBox, riffle, count, top, lastRef, quick) {
+    riffle.textContent = lastRef;
+    count.textContent = '260 of 260';
+    const wait = quick ? 0 : 1;
+    // The whole shape does the tick's e-ink flash: ink for a moment, then its colors.
+    if (!quick) shapeBox.animate([{ filter: 'brightness(0)' }, { filter: 'brightness(0)' }], { duration: 150, delay: 220 });
+    setTimeout(() => {
+      riffle.remove(); count.remove();
+      const next = readingsFor(2027, 1, 1).map(r => displayRef(r.ref)).join(' · ');
+      const box = h('div', { class: 'finale', style: `top:${top - 6}px` },
+        h('h2', { text: 'You finished the M260 plan!' }),
+        h('p', { text: 'All 260 days of 2026, read.' }),
+        h('p', null, h('span', { class: 'together' }, h('i', { class: 'swatch pat-dots' }), 'Anna finished too.')),
+        h('p', { class: 'next' }, 'The 2027 plan starts Monday, January 4: ', h('b', { text: next }), '.'),
+        h('button', { type: 'button', class: 'btn primary', text: 'Close' }));
+      stage.append(box);
+      if (quick) return;
+      box.querySelector('h2').animate([{ opacity: 0, transform: 'scale(1.5)' }, { opacity: 1, transform: 'none' }], { duration: 330, easing: steps(3) });
+      [...box.children].slice(1).forEach((el, i) => el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 380 + i * 200 }));
+    }, 700 * wait);
+  }
+
   const OPTIONS = [
+    ['Your year: cross', stage => replay(stage, 'cross')],
+    ['Your year: quilt', stage => replay(stage, 'quilt')],
     ['Now: the quilt', stage => {
       stage.append(yearCelebration(2026, {}));
     }],
@@ -145,10 +257,12 @@
     }],
   ];
 
-  let chosen = 1;
+  let chosen = 0;
   const phone = document.getElementById('phone');
   const picker = document.getElementById('picker');
   function play() {
+    replayToken++;
+    phone.onclick = null;
     phone.getAnimations().forEach(a => a.cancel());
     phone.replaceChildren();
     OPTIONS[chosen][1](phone);
