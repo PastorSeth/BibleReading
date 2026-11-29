@@ -100,6 +100,12 @@ main > .readings:first-child { margin-top: 18px; }
 
 /* ---------- This week grid ---------- */
 .grid-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+/* Weekend, whole week read: a quiet well done in place of Monday's readings. */
+.caught-up { display: flex; align-items: center; gap: 16px; margin-top: 22px; padding: 16px 0; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); }
+.caught-up-mark { flex: none; width: 36px; height: 36px; display: grid; place-items: center; background: var(--ink); }
+.caught-up-mark svg { width: 24px; height: 24px; fill: none; stroke: var(--paper); stroke-width: 3; stroke-linecap: square; }
+.caught-up-title { font-family: var(--display); font-size: 22px; font-weight: 700; line-height: 1.15; margin: 0 0 4px; text-wrap: balance; }
+.caught-up .muted { margin: 0; font-size: 15px; }
 /* Today: after ticking a catch-up reading, a prompt brings the next one. */
 .readings li:has(.keep-going) { align-items: flex-start; } /* the tick stays beside the reference */
 .keep-going { margin-top: 10px; display: inline-flex; align-items: center; gap: 4px; font: inherit; font-size: 15px; font-weight: 700; color: var(--ink); background: none; border: 1.5px solid var(--ink); border-radius: 0; padding: 6px 8px 6px 10px; cursor: pointer; }

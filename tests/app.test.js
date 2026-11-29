@@ -850,3 +850,19 @@ test('today: the week grid outlines the squares for the readings shown, and toda
   const weekend = renderToday(new Date(2027, 0, 9, 9), p, SETTINGS, NO_SYNC);
   assertEqual(weekend.querySelectorAll('.grid .cell.shown').length, 0, 'weekends show no readings, so nothing is outlined');
 });
+
+test('weekend: all caught up says so in place of Monday’s readings', () => {
+  const week2 = [];
+  for (let d = 1; d <= 5; d++) readingsFor(2027, 2, d).forEach(r => week2.push(r));
+  const sat = new Date(2027, 0, 16, 9);
+  const all = renderToday(sat, done(...week2.map(r => r.id)), SETTINGS, NO_SYNC);
+  assertIncludes(all.querySelector('main .caught-up').textContent, 'Great job! You’re all caught up!');
+  assertEqual(all.querySelectorAll('main .preview').length, 0, 'no Monday preview');
+  assert(all.querySelector('main .week-grid'), 'the week grid stays');
+  const notYet = renderToday(sat, done('2027-w02d1-nt'), SETTINGS, NO_SYNC);
+  assertEqual(notYet.querySelectorAll('main .caught-up').length, 0);
+  assertEqual(notYet.querySelectorAll('main .preview').length, 1, 'Monday’s readings while there’s still catching up');
+  const ntDone = done(...week2.filter(r => r.track === 'nt').map(r => r.id));
+  assert(renderToday(sat, ntDone, { showLinks: true, ntOnly: true }, NO_SYNC).querySelector('main .caught-up'), 'New Testament only counts just the New Testament');
+  assertEqual(renderToday(sat, {}, { showLinks: true, hideBehind: true }, NO_SYNC).querySelectorAll('main .caught-up').length, 0, 'not caught up stays quiet when hiding how far behind');
+});
