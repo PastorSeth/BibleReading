@@ -7,12 +7,16 @@
 <!-- Uses the app's real stylesheet; the weekend page around each note is drawn by the app's own code. -->
 <link rel="stylesheet" href="../../style.css">
 <style>
-  body { background: #D6D7D1; margin: 0; padding: 24px; }
-  .board { display: grid; grid-template-columns: repeat(3, 360px); gap: 24px; justify-content: center; }
+  body { background: #D6D7D1; margin: 0; padding: 16px; }
+  /* Wraps to fit any width; each frame shows just the top of the weekend page and the note. */
+  .board { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; max-width: 1140px; margin: 0 auto; }
+  .frame .week-grid, .frame .bar { display: none; }
+  .frame main { padding-bottom: 18px; }
   .frame { background: var(--paper); border: 2px solid var(--ink); }
   .frame header { padding-top: 4px; }
   .tag { font-family: var(--face); font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--pen); margin: 12px 20px 0; }
-  .how { font-size: 14px; color: var(--ink-2); margin: 4px 20px 0; min-height: 40px; }
+  .how { font-size: 14px; color: var(--ink-2); margin: 4px 20px 0; }
+  .frame h1 { font-size: 26px; margin-top: 10px; }
   .frame .caught-up { display: none; } /* the current version, replaced below */
 
   /* A · Words only: centered, between rules, like the end of a chapter */
