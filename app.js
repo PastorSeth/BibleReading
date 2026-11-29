@@ -254,8 +254,8 @@ function celebrationBurst({ count = 12, from = -165, to = -15, near = 78, far = 
    screen is built first (and is all you see with Reduce Motion): a cross made
    of the year's 260 day squares, sixteen ochre lines around it, the words and
    a Close button. Then, with motion, it plays as "your year, replayed": the
-   days fill the cross from the foot up in the order you actually finished
-   them, that day's New or Old Testament reading riffling past, the whole cross flashes like a
+   days fill the cross from the foot up, January to December at a steady
+   pace, that day's New or Old Testament reading riffling past, the whole cross flashes like a
    tick, the lines draw out, the words arrive, and fireworks keep going
    behind it all until Close. Designed in docs/mockups/year-done.html. */
 const YEAR_STAGE = { width: 360, height: 640, cell: 9, cols: 23, rows: 34, top: 20 };
@@ -274,16 +274,10 @@ function justFinishedYear(id, progress, tracks = null) {
   return yearComplete(progress, p.year, tracks) ? p.year : null;
 }
 
-// The year's 260 days in the order they were finished (a day's time is its last tick).
-function yearDays(progress, year, tracks = null) {
-  const days = [];
-  for (let w = 1; w <= WEEKS; w++) {
-    for (let d = 1; d <= 5; d++) {
-      const times = readingsFor(year, w, d).filter(r => inTracks(r.id, tracks)).map(r => (progress[r.id] && progress[r.id].t) || 0);
-      days.push({ week: w, weekday: d, t: Math.max(...times) });
-    }
-  }
-  return days.sort((a, b) => (a.t - b.t) || (a.week - b.week) || (a.weekday - b.weekday));
+// When each of the 260 days lands in the replay: a smooth, steady pace from START to END (ms).
+const REPLAY = { start: 420, end: 3420 };
+function replayTimes() {
+  return Array.from({ length: 260 }, (_, k) => REPLAY.start + (REPLAY.end - REPLAY.start) * k / 259);
 }
 
 // The cross's 260 squares, in the order they fill: from the foot up, each row from the middle out.
@@ -304,13 +298,14 @@ function namesTogether(names) {
   return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
-function yearCelebration(year, settings, progress = {}, partners = []) {
+function yearCelebration(year, settings, partners = []) {
   const nt = !!(settings && settings.ntOnly);
   const { cell, cols, top } = YEAR_STAGE;
   const ox = (YEAR_STAGE.width - cols * cell) / 2;
   const at = (x, y) => `left:${ox + x * cell}px;top:${top + y * cell}px`;
   const titleId = `year-done-${year}`;
-  const order = yearDays(progress, year, nt ? ['nt'] : null);
+  const order = [];
+  for (let w = 1; w <= WEEKS; w++) for (let d = 1; d <= 5; d++) order.push({ week: w, weekday: d });
   const slots = crossSlots();
   const back = (x, y, w, hgt) => h('i', { class: 'backing', style: `left:${ox + x * cell - 1}px;top:${top + y * cell - 1}px;width:${w * cell + 1}px;height:${hgt * cell + 1}px` });
   const cross = h('div', { class: 'year-cross', 'aria-hidden': 'true' }, back(9, 0, 5, 34), back(0, 8, 23, 5),
@@ -337,16 +332,13 @@ function yearCelebration(year, settings, progress = {}, partners = []) {
 
 /* The replay, laid over the finished screen. Every effect only hides or briefly
    changes what's already there, so finishing (or skipping) leaves the finished screen.
-   Timings in ms: the days fill from START to END, half steady and half your real
-   tempo, so a week you fell behind pauses and a catch-up Saturday lands as a burst. */
+   Timings in ms: the days fill at a steady pace from REPLAY.start to REPLAY.end. */
 function playYearCelebration(screen, year, settings) {
-  const START = 420, END = 3420;
+  const END = REPLAY.end;
   const stage = screen.querySelector('.year-stage');
   const days = [...screen.querySelectorAll('.year-cross .day')];
   const order = days.map(d => ({ week: Number(d.dataset.week), weekday: Number(d.dataset.weekday) }));
-  const times = yearDays(getProgress(), year, settings && settings.ntOnly ? ['nt'] : null).map(d => d.t);
-  const t0 = times[0], span = times[times.length - 1] - t0;
-  const when = times.map((t, k) => START + (END - START) * (0.5 * k / 259 + 0.5 * (span ? (t - t0) / span : k / 259)));
+  const when = replayTimes();
   const hide = (el, until) => el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: until });
   const ink = 'var(--ink)';
 
@@ -447,7 +439,7 @@ function yearFireworks(screen) {
 function showYearCelebration(year, settings) {
   document.querySelectorAll('.year-done').forEach(el => el.remove());
   const account = getAccount();
-  const screen = yearCelebration(year, settings, getProgress(), mutualPartners(shapePartners(getSyncState(), account)));
+  const screen = yearCelebration(year, settings, mutualPartners(shapePartners(getSyncState(), account)));
   document.body.append(screen);
   const fit = () => screen.style.setProperty('--fit', String(Math.min(1, (window.innerHeight - 16) / YEAR_STAGE.height, (window.innerWidth - 8) / YEAR_STAGE.width)));
   fit();

@@ -914,17 +914,15 @@ test('year: ticking the last reading of the year is noticed', () => {
   assertEqual(justFinishedYear(all[1], done(...all), ['nt']), null, 'an Old Testament tick under New Testament only');
 });
 
-test('year: the days are replayed in the order they were finished', () => {
-  const p = done(...yearIds(2027));
-  // Make Monday of week 1 the last day finished, and Wednesday of week 1 the first.
-  readingsFor(2027, 1, 1).forEach(r => { p[r.id] = { done: true, t: 9000 }; });
-  readingsFor(2027, 1, 3).forEach(r => { p[r.id] = { done: true, t: 0 }; });
-  const order = yearDays(p, 2027);
-  assertEqual(order.length, 260);
-  assertEqual([order[0].week, order[0].weekday], [1, 3]);
-  assertEqual([order[259].week, order[259].weekday], [1, 1]);
-  const nt = yearDays({ ...p, '2027-w01d2-nt': { done: true, t: 99999 } }, 2027, ['nt']);
-  assertEqual([nt[259].week, nt[259].weekday], [1, 2], 'New Testament only: just the New Testament times count');
+test('year: the days fill the cross through the year in order, at a steady pace', () => {
+  const times = replayTimes();
+  assertEqual(times.length, 260);
+  assertEqual([times[0], times[259]], [420, 3420]);
+  const gaps = new Set(times.slice(1).map((t, k) => Math.round((t - times[k]) * 1000)));
+  assertEqual(gaps.size, 1, 'every step the same');
+  const days = [...yearCelebration(2027, {}, []).querySelectorAll('.year-cross .day')];
+  assertEqual([days[0].dataset.week, days[0].dataset.weekday], ['1', '1'], 'January first, at the foot');
+  assertEqual([days[259].dataset.week, days[259].dataset.weekday], ['52', '5'], 'the last day at the top');
 });
 
 test('year: the cross is 260 squares, filled from the foot up', () => {
@@ -936,7 +934,7 @@ test('year: the cross is 260 squares, filled from the foot up', () => {
 });
 
 test('year: the celebration shows the finished cross, the words and what comes next', () => {
-  const screen = yearCelebration(2027, {}, done(...yearIds(2027)), [{ name: 'Anna', pattern: 'pat-dots', progress: done(...yearIds(2027)) }, { name: 'Mark', pattern: 'pat-diag', progress: {} }]);
+  const screen = yearCelebration(2027, {}, [{ name: 'Anna', pattern: 'pat-dots', progress: done(...yearIds(2027)) }, { name: 'Mark', pattern: 'pat-diag', progress: {} }]);
   assertEqual(screen.getAttribute('role'), 'dialog');
   assertEqual(screen.getAttribute('aria-modal'), 'true');
   assertEqual(screen.querySelector('h2').textContent, 'You finished the M260 plan!');
@@ -947,20 +945,20 @@ test('year: the celebration shows the finished cross, the words and what comes n
   assertEqual(screen.querySelector('.year-done-together').textContent, 'Anna finished too.', 'only partners who finished');
   assertEqual(screen.querySelector('.year-done-next').textContent, 'The 2028 plan starts Monday, January 3: Luke 1 · Genesis 1 · Psalm 1.');
   assertEqual(screen.querySelector('.year-done-label'), null, 'no label above the title');
-  const nt = yearCelebration(2027, { ntOnly: true }, {}, []);
+  const nt = yearCelebration(2027, { ntOnly: true }, []);
   assertEqual(nt.querySelector('.year-done-sub').textContent, 'All 260 New Testament readings of 2027, read.');
   assertEqual(nt.querySelector('.year-done-next b').textContent, 'Luke 1');
   assertEqual(nt.querySelector('.year-done-together'), null);
-  const two = yearCelebration(2027, {}, {}, ['Anna', 'Mark', 'Jo'].map(name => ({ name, pattern: 'pat-dots', progress: done(...yearIds(2027)) })));
+  const two = yearCelebration(2027, {}, ['Anna', 'Mark', 'Jo'].map(name => ({ name, pattern: 'pat-dots', progress: done(...yearIds(2027)) })));
   assertEqual(two.querySelector('.year-done-together').textContent, 'Anna, Mark and Jo finished too.');
 });
 
 test('year: Close and Escape put the celebration away', () => {
-  const a = yearCelebration(2027, {}, {}, []);
+  const a = yearCelebration(2027, {}, []);
   document.body.append(a);
   a.querySelector('.year-done-close').click();
   assert(!a.isConnected, 'Close');
-  const b = yearCelebration(2027, {}, {}, []);
+  const b = yearCelebration(2027, {}, []);
   document.body.append(b);
   b.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   assert(!b.isConnected, 'Escape');
