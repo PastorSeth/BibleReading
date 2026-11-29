@@ -911,7 +911,7 @@ function renderAbout() {
         h('p', { text: 'The M260 combines my favorite parts of two plans. It has the organized structure of the M’Cheyne plan, reading from different parts of the Bible each day, and the steady pace and outline of the F260 plan from Replicate Ministries. I believe the result is the perfect Bible reading plan.' }),
         h('p', { text: 'Each weekday has three short readings: one from the New Testament, one from the Old Testament, and a Psalm or Proverbs. That’s 260 days a year, Monday to Friday. Weekends are left open for catching up or resting, and the plan starts again on the first Monday of January each year.' })),
       h('section', null, h('h2', { text: 'Old Testament' }),
-        h('p', { text: 'Following the F260 outline, the Old Testament readings take about one chapter a day (with a few partial or combined chapters) and walk through the story of the Old Testament in the order it happened, from Genesis to Malachi.' }),
+        h('p', { text: 'Following the F260 outline, the Old Testament readings take about one chapter a day and walk through the story of the Old Testament in the order it happened, from Genesis to Malachi.' }),
         h('p', { text: 'To keep that one-chapter-a-day pace, the Replicate Ministries team carefully left some chapters and books out, so the plan hits the meatiest chapters and helps you take in the big story of the Old Testament every year.' })),
       h('section', null, h('h2', { text: 'New Testament' }),
         h('p', { text: 'The New Testament readings go through every chapter of the New Testament, one a day, in roughly the order things happened and were written. Acts is woven in with the letters Paul and the other apostles wrote along the way.' }),
