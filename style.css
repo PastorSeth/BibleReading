@@ -361,3 +361,25 @@ nav.tabs svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stro
 .source-label { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
 .extras .source p { margin: 0; }
 .source a { color: var(--ink); }
+
+/* ---------- The year, finished: a full-screen celebration ----------
+   An e-ink flash, the year as a quilt of 260 day squares (each striped with the
+   three readings) filling in row by row, a burst of squares, then the words. */
+.year-done { position: fixed; inset: 0; z-index: 50; overflow: auto; display: grid; place-items: center; padding: 28px 20px max(28px, env(safe-area-inset-bottom)); background: var(--paper); animation: card-refresh 260ms steps(1, end) both; }
+.year-done-inner { width: 100%; max-width: 400px; text-align: center; }
+.year-quilt-wrap { position: relative; margin: 0 auto 26px; }
+.year-quilt { display: grid; grid-template-columns: repeat(20, 1fr); gap: 2px; }
+.year-quilt i { aspect-ratio: 1; background: linear-gradient(var(--nt) 0 33.4%, var(--ot) 0 66.7%, var(--wis) 0); animation: quilt-wait 1ms calc(320ms + var(--r) * 100ms) backwards; }
+.year-done.nt-only .year-quilt i { background: var(--nt); }
+@keyframes quilt-wait { from, to { background: transparent; box-shadow: inset 0 0 0 1px var(--faint); } }
+.year-done .burst { top: 50%; }
+.year-done .burst i { width: 12px; height: 12px; left: -6px; top: -6px; box-shadow: 0 0 0 2px var(--paper); animation-duration: 1s; animation-delay: calc(1.6s + var(--d)); }
+.year-done-label { margin: 0 0 6px; font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--pen); animation: show-up 1ms 1.7s backwards; }
+.year-done h2 { margin: 0 0 8px; font-family: var(--display); font-size: 32px; line-height: 1.1; text-wrap: balance; animation: press-in 360ms 1.75s steps(3, end) both; }
+.year-done-sub { margin: 0 auto 22px; max-width: 30ch; font-size: 16px; color: var(--ink-2); animation: show-up 1ms 2.1s backwards; }
+.year-done-close { animation: show-up 1ms 2.1s backwards; }
+@keyframes show-up { from, to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .year-done, .year-done * { animation: none !important; }
+  .year-done .burst { display: none; }
+}

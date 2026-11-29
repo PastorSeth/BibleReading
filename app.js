@@ -237,14 +237,61 @@ function weekendCatchUp(day, progress, partners, settings, stay) {
   return groups.length ? [h('h2', { text: 'To catch up' }), groups] : null;
 }
 
-// Twelve small squares in the three reading colors that burst up from the card, then vanish.
-function celebrationBurst() {
+// Small squares in the three reading colors that burst out (by default, up from the
+// weekend card), then vanish. Angles in degrees; every other square flies the shorter way.
+function celebrationBurst({ count = 12, from = -165, to = -15, near = 78, far = 118 } = {}) {
   const colors = ['nt', 'ot', 'wis'];
-  return h('span', { class: 'burst', 'aria-hidden': 'true' }, Array.from({ length: 12 }, (_, i) => {
-    const angle = (-165 + i * (150 / 11)) * Math.PI / 180;
-    const reach = i % 2 ? 78 : 118;
+  return h('span', { class: 'burst', 'aria-hidden': 'true' }, Array.from({ length: count }, (_, i) => {
+    const angle = (from + i * ((to - from) / (count - 1))) * Math.PI / 180;
+    const reach = i % 2 ? near : far;
     return h('i', { style: `--x:${Math.round(Math.cos(angle) * reach)}px;--y:${Math.round(Math.sin(angle) * reach)}px;--c:var(--${colors[i % 3]});--d:${(i % 4) * 45}ms` });
   }));
+}
+
+/* ---------- The year, finished ----------
+   Ticking the last unread reading of a plan year (just the New Testament with
+   "New Testament only") brings up a full-screen celebration: an e-ink flash,
+   the year as a quilt of 260 day squares filling in row by row, a burst of
+   squares, then the words and a Close button. */
+function yearComplete(progress, year, tracks = null) {
+  for (let w = 1; w <= WEEKS; w++) {
+    if (!weekItemIds(year, w).filter(id => inTracks(id, tracks)).every(id => isDone(progress, id))) return false;
+  }
+  return true;
+}
+
+// After ticking id: the year it just finished, or null.
+function justFinishedYear(id, progress, tracks = null) {
+  const p = parseItemId(id);
+  if (!p || !inTracks(id, tracks) || !isDone(progress, id)) return null;
+  return yearComplete(progress, p.year, tracks) ? p.year : null;
+}
+
+function yearCelebration(year, settings) {
+  const nt = !!(settings && settings.ntOnly);
+  const titleId = `year-done-${year}`;
+  const close = h('button', { type: 'button', class: 'btn primary year-done-close', text: 'Close' });
+  const screen = h('div', { class: `year-done${nt ? ' nt-only' : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId },
+    h('div', { class: 'year-done-inner' },
+      h('div', { class: 'year-quilt-wrap' },
+        h('div', { class: 'year-quilt', 'aria-hidden': 'true' },
+          Array.from({ length: READING_DAYS }, (_, i) => h('i', { style: `--r:${Math.floor(i / 20)}` }))),
+        celebrationBurst({ count: 24, from: -180, to: 165, near: 120, far: 185 })),
+      h('p', { class: 'year-done-label', text: `${year} · done` }),
+      h('h2', { id: titleId, text: 'You finished the M260 plan!' }),
+      h('p', { class: 'year-done-sub', text: `${nt ? 'Every New Testament reading' : 'Every reading'}, all 52 weeks: ${planRange(year)}.` }),
+      close));
+  const shut = () => screen.remove();
+  close.addEventListener('click', shut);
+  screen.addEventListener('keydown', e => { if (e.key === 'Escape') shut(); });
+  return screen;
+}
+
+function showYearCelebration(year, settings) {
+  document.querySelectorAll('.year-done').forEach(el => el.remove());
+  const screen = yearCelebration(year, settings);
+  document.body.append(screen);
+  screen.querySelector('.year-done-close').focus({ preventScroll: true });
 }
 
 function todayList(day, rows, progress, partners, settings) {
@@ -1024,6 +1071,11 @@ function toggleReading(button) {
   const nowDone = !isDone(getProgress(), id);
   setDone(id, nowDone);
   noteLocalChange();
+  if (nowDone) {
+    const settings = getSettings();
+    const finished = justFinishedYear(id, getProgress(), tracksFor(settings));
+    if (finished) setTimeout(() => showYearCelebration(finished, settings), 450); // after the tick's own animation
+  }
   button.classList.remove('refresh');
   void button.offsetWidth; // restart the e-ink refresh animation
   button.classList.add('refresh');

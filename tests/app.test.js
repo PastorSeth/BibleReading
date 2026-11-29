@@ -896,3 +896,35 @@ test('weekend: the caught-up card arrives with a little celebration, once', () =
     celebratedWeek = saved;
   }
 });
+
+// Finishing every reading of the year gets a full-screen celebration.
+const yearIds = year => { const ids = []; for (let w = 1; w <= 52; w++) ids.push(...weekItemIds(year, w)); return ids; };
+
+test('year: ticking the last reading of the year is noticed', () => {
+  const all = yearIds(2027);
+  const last = all[all.length - 1];
+  assertEqual(yearComplete(done(...all), 2027), true);
+  assertEqual(yearComplete(done(...all.slice(0, -1)), 2027), false);
+  assertEqual(justFinishedYear(last, done(...all)), 2027);
+  assertEqual(justFinishedYear(all[0], done(...all)), 2027, 'whichever reading was the last one left');
+  assertEqual(justFinishedYear(last, done(...all.slice(1))), null, 'something still unread');
+  const nt = all.filter(id => id.endsWith('-nt'));
+  assertEqual(justFinishedYear(nt[nt.length - 1], done(...nt), ['nt']), 2027, 'New Testament only: the New Testament is the year');
+  assertEqual(justFinishedYear(nt[nt.length - 1], done(...nt)), null);
+  assertEqual(justFinishedYear(all[1], done(...all), ['nt']), null, 'an Old Testament tick under New Testament only');
+});
+
+test('year: the celebration fills the screen, and Close puts it away', () => {
+  const screen = yearCelebration(2027, {});
+  assertEqual(screen.getAttribute('role'), 'dialog');
+  assertEqual(screen.getAttribute('aria-modal'), 'true');
+  assertEqual(screen.querySelector('.year-done-label').textContent, '2027 · done');
+  assertEqual(screen.querySelector('h2').textContent, 'You finished the M260 plan!');
+  assertEqual(screen.getAttribute('aria-labelledby'), screen.querySelector('h2').id);
+  assertIncludes(screen.querySelector('.year-done-sub').textContent, 'Every reading, all 52 weeks');
+  assertEqual(screen.querySelectorAll('.year-quilt i').length, 260, 'a square for every day of the plan');
+  assertIncludes(yearCelebration(2027, { ntOnly: true }).querySelector('.year-done-sub').textContent, 'Every New Testament reading');
+  document.body.append(screen);
+  screen.querySelector('.year-done-close').click();
+  assert(!screen.isConnected, 'closed');
+});
