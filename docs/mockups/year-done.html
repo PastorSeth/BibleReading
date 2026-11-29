@@ -31,6 +31,7 @@
   .finale .swatch { width: 12px; height: 12px; }
   .finale .next { margin: 12px auto 16px; max-width: 30ch; }
   .finale .next b { color: var(--ink); font-weight: 700; }
+  .sky { position: absolute; inset: 0; pointer-events: none; }
   .ray { position: absolute; display: block; width: 34px; height: 3px; background: var(--wis); transform-origin: 0 50%; opacity: 0; }
 </style>
 </head>
@@ -206,20 +207,28 @@
       ], { duration: 1400, delay: delay + (k % 2) * 80, easing: steps(8), fill: 'forwards' });
     }
   }
-  // Fireworks that keep going until Close: a burst every second or so, to either side of the
-  // cross and above the words, never over them. They pause while the screen is hidden.
+  // Fireworks that keep going until Close: like option A, a little rocket rises from the
+  // bottom and bursts, about twice a second, on alternating sides of the cross. They fly on
+  // their own layer behind everything (lines, cross and words), and pause while hidden.
   function fireworksLoop(stage, token) {
     const r = rng(21);
+    const sky = h('div', { class: 'sky', 'aria-hidden': 'true' });
+    stage.prepend(sky);
+    let side = r() < 0.5;
     const next = () => {
       if (token !== replayToken || !stage.isConnected) return;
       if (!document.hidden) {
         side = !side; // alternate sides so the sky stays balanced
         const x = side ? 45 + r() * 70 : 245 + r() * 70;
-        burst(stage, x, 50 + r() * 230, 26, 0, r, { size: 8, near: 40, far: 100, fall: 45, ms: 1300 });
+        const y = 50 + r() * 230;
+        const rocket = bit(sky, x - 3, H, 6, 'var(--ink-2)', 2);
+        rocket.animate([
+          { opacity: 1, transform: 'translate(0,0)' }, { opacity: 1, transform: `translate(0,${y - H}px)` },
+        ], { duration: 360, easing: steps(6) }).onfinish = () => rocket.remove();
+        burst(sky, x, y, 26, 360, r, { size: 8, near: 40, far: 100, fall: 45, ms: 1300 });
       }
       setTimeout(next, 420 + r() * 480);
     };
-    let side = r() < 0.5;
     next();
   }
 
