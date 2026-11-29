@@ -228,11 +228,11 @@
       const x1 = x0 + Math.cos(a) * d, y1 = y0 + Math.sin(a) * d;
       const el = skyBit(sky, x0, y0, size, i % 5 === 4 ? 'var(--pen)' : COLORS[i % 3]);
       el.animate([
-        { visibility: 'visible', left: `${x0}px`, top: `${y0}px`, width: `${size}px`, height: `${size}px` },
-        { visibility: 'visible', offset: 0.65, left: `${x1}px`, top: `${y1}px`, width: `${size}px`, height: `${size}px` },
-        { visibility: 'visible', offset: 0.99, left: `${x1 + size / 4}px`, top: `${y1 + fall}px`, width: `${size / 2}px`, height: `${size / 2}px` },
-        { visibility: 'hidden', left: `${x1 + size / 4}px`, top: `${y1 + fall}px`, width: `${size / 2}px`, height: `${size / 2}px` },
-      ], { duration: ms, delay: t, easing: steps(9) }).onfinish = () => el.remove();
+        { visibility: 'visible', left: `${x0}px`, top: `${y0}px`, width: `${size}px`, height: `${size}px`, transform: 'rotate(0deg)' },
+        { visibility: 'visible', offset: 0.65, left: `${x1}px`, top: `${y1}px`, width: `${size}px`, height: `${size}px`, transform: 'rotate(90deg)' },
+        { visibility: 'visible', offset: 0.99, left: `${x1 + size / 4}px`, top: `${y1 + fall}px`, width: `${size / 2}px`, height: `${size / 2}px`, transform: 'rotate(180deg)' },
+        { visibility: 'hidden', left: `${x1 + size / 4}px`, top: `${y1 + fall}px`, width: `${size / 2}px`, height: `${size / 2}px`, transform: 'rotate(180deg)' },
+      ], { duration: ms, delay: t, easing: steps(9) }).onfinish = () => el.remove(); // spins as it flies, like option A
     }
   }
   // Fireworks that keep going until Close: like option A, a little rocket rises from the
