@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockups: the weekend "all caught up" note</title>
+<!-- Uses the app's real stylesheet; the weekend page around each note is drawn by the app's own code. -->
+<link rel="stylesheet" href="../../style.css">
+<style>
+  body { background: #D6D7D1; margin: 0; padding: 24px; }
+  .board { display: grid; grid-template-columns: repeat(3, 360px); gap: 24px; justify-content: center; }
+  .frame { background: var(--paper); border: 2px solid var(--ink); }
+  .frame header { padding-top: 4px; }
+  .tag { font-family: var(--face); font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--pen); margin: 12px 20px 0; }
+  .how { font-size: 14px; color: var(--ink-2); margin: 4px 20px 0; min-height: 40px; }
+  .frame .caught-up { display: none; } /* the current version, replaced below */
+
+  /* A · Words only: centered, between rules, like the end of a chapter */
+  .note-a { margin-top: 22px; padding: 22px 0 20px; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); text-align: center; }
+  .note-a .t { font-family: var(--display); font-size: 24px; font-weight: 700; line-height: 1.15; margin: 0 0 6px; text-wrap: balance; }
+  .note-a .s { margin: 0; font-size: 15px; color: var(--ink-2); }
+
+  /* B · A red pen underline, hand-drawn, under the words */
+  .note-b { margin-top: 22px; padding: 20px 0 18px; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); }
+  .note-b .t { font-family: var(--display); font-size: 24px; font-weight: 700; line-height: 1.15; margin: 0; text-wrap: balance; }
+  .note-b svg { display: block; width: 62%; height: 14px; margin: 4px 0 10px -2px; overflow: visible; }
+  .note-b svg path { fill: none; stroke: var(--pen); stroke-width: 2.2; stroke-linecap: round; }
+  .note-b .s { margin: 0; font-size: 15px; color: var(--ink-2); }
+
+  /* C · A small card with a quiet label on top */
+  .note-c { margin-top: 22px; border: 2px solid var(--ink); padding: 16px 18px 18px; background: var(--field); }
+  .note-c .k { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--pen); margin: 0 0 6px; }
+  .note-c .t { font-family: var(--display); font-size: 22px; font-weight: 700; line-height: 1.15; margin: 0 0 4px; text-wrap: balance; }
+  .note-c .s { margin: 0; font-size: 15px; color: var(--ink-2); }
+</style>
+</head>
+<body>
+<div class="board" id="board"></div>
+
+<script src="../../readings.js"></script>
+<script src="../../plan.js"></script>
+<script src="../../links.js"></script>
+<script src="../../store.js"></script>
+<script src="../../sync-config.js"></script>
+<script src="../../sync.js"></script>
+<script src="../../gospel.js"></script>
+<script src="../../app.js"></script>
+<script>
+  // Saturday, November 28, 2026, with the whole of week 47 read.
+  const now = new Date(2026, 10, 28, 9);
+  const progress = {};
+  weekItemIds(2026, 47).forEach(id => { progress[id] = { done: true, t: 1 }; });
+  const title = 'Great job! You’re all caught up!';
+  const sub = 'The next readings start Monday, November 30.';
+  const notes = [
+    ['A · Words only', 'Centered between the rules, like the end of a chapter. Nothing but the words.', () =>
+      h('section', { class: 'note-a' }, h('p', { class: 't', text: title }), h('p', { class: 's', text: sub }))],
+    ['B · A red pen underline', 'The words with a quick red pen stroke under them, the same red pen as the Gospel drawing.', () => {
+      const pen = document.createElementNS(SVG_NS, 'svg');
+      pen.setAttribute('viewBox', '0 0 200 14');
+      pen.setAttribute('preserveAspectRatio', 'none');
+      pen.setAttribute('aria-hidden', 'true');
+      pen.innerHTML = '<path d="M2,8 C40,3 120,11 198,5"/><path d="M12,12 C60,8 130,13 186,9"/>';
+      return h('section', { class: 'note-b' }, h('p', { class: 't', text: title }), pen, h('p', { class: 's', text: sub }));
+    }],
+    ['C · A small card', 'A boxed card on the lighter field color, with a quiet red label naming the week.', () =>
+      h('section', { class: 'note-c' }, h('p', { class: 'k', text: 'Week 47 · done' }), h('p', { class: 't', text: title }), h('p', { class: 's', text: sub }))],
+  ];
+  const board = document.getElementById('board');
+  board.replaceChildren(...notes.map(([tag, how, make]) => {
+    const screen = renderToday(now, progress, { showLinks: true }, { status: 'off', partners: [], requests: [] }, {}, new Set());
+    screen.querySelector('.caught-up').after(make());
+    return h('div', { class: 'frame' }, h('p', { class: 'tag', text: tag }), h('p', { class: 'how', text: how }), screen);
+  }));
+</script>
+</body>
+</html>
