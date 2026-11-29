@@ -857,6 +857,8 @@ test('weekend: all caught up says so in place of Monday’s readings', () => {
   const sat = new Date(2027, 0, 16, 9);
   const all = renderToday(sat, done(...week2.map(r => r.id)), SETTINGS, NO_SYNC);
   assertIncludes(all.querySelector('main .caught-up').textContent, 'Great job! You’re all caught up!');
+  assertEqual(all.querySelector('main .caught-up .caught-up-label').textContent, 'Week 2 · done', 'a small label names the week');
+  assertEqual(all.querySelectorAll('main .caught-up svg').length, 0, 'no check mark');
   assertEqual(all.querySelectorAll('main .preview').length, 0, 'no Monday preview');
   assert(all.querySelector('main .week-grid'), 'the week grid stays');
   const notYet = renderToday(sat, done('2027-w02d1-nt'), SETTINGS, NO_SYNC);

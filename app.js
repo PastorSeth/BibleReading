@@ -351,9 +351,9 @@ function renderToday(now, progress, settings, syncState, kept = keptOnToday, sta
     // The whole week read: a well done in place of Monday's readings.
     if (weekItemIds(day.year, day.week).filter(id => inTracks(id, tracksFor(settings))).every(id => isDone(progress, id))) {
       append(main, h('section', { class: 'caught-up' },
-        h('span', { class: 'caught-up-mark', 'aria-hidden': 'true' }, icon('check')),
-        h('div', null, h('p', { class: 'caught-up-title', text: 'Great job! You’re all caught up!' }),
-          h('p', { class: 'muted', text: `The next readings start Monday, ${nextMonday}.` }))));
+        h('p', { class: 'caught-up-label', text: `Week ${day.week} · done` }),
+        h('p', { class: 'caught-up-title', text: 'Great job! You’re all caught up!' }),
+        h('p', { class: 'muted', text: `The next readings start Monday, ${nextMonday}.` })));
     } else {
       append(main, h('h2', { text: `Monday, ${nextMonday}` }), previewList(day.year, day.nextWeek, 1, settings));
     }
