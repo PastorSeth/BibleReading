@@ -250,9 +250,16 @@ function celebrationBurst({ count = 12, from = -165, to = -15, near = 78, far = 
 
 /* ---------- The year, finished ----------
    Ticking the last unread reading of a plan year (just the New Testament with
-   "New Testament only") brings up a full-screen celebration: an e-ink flash,
-   the year as a quilt of 260 day squares filling in row by row, a burst of
-   squares, then the words and a Close button. */
+   "New Testament only") brings up a full-screen celebration. The finished
+   screen is built first (and is all you see with Reduce Motion): a cross made
+   of the year's 260 day squares, sixteen ochre lines around it, the words and
+   a Close button. Then, with motion, it plays as "your year, replayed": the
+   days fill the cross from the foot up in the order you actually finished
+   them, that day's reading riffling past, the whole cross flashes like a
+   tick, the lines draw out, the words arrive, and fireworks keep going
+   behind it all until Close. Designed in docs/mockups/year-done.html. */
+const YEAR_STAGE = { width: 360, height: 640, cell: 9, cols: 23, rows: 34, top: 20 };
+
 function yearComplete(progress, year, tracks = null) {
   for (let w = 1; w <= WEEKS; w++) {
     if (!weekItemIds(year, w).filter(id => inTracks(id, tracks)).every(id => isDone(progress, id))) return false;
@@ -267,31 +274,183 @@ function justFinishedYear(id, progress, tracks = null) {
   return yearComplete(progress, p.year, tracks) ? p.year : null;
 }
 
-function yearCelebration(year, settings) {
+// The year's 260 days in the order they were finished (a day's time is its last tick).
+function yearDays(progress, year, tracks = null) {
+  const days = [];
+  for (let w = 1; w <= WEEKS; w++) {
+    for (let d = 1; d <= 5; d++) {
+      const times = readingsFor(year, w, d).filter(r => inTracks(r.id, tracks)).map(r => (progress[r.id] && progress[r.id].t) || 0);
+      days.push({ week: w, weekday: d, t: Math.max(...times) });
+    }
+  }
+  return days.sort((a, b) => (a.t - b.t) || (a.week - b.week) || (a.weekday - b.weekday));
+}
+
+// The cross's 260 squares, in the order they fill: from the foot up, each row from the middle out.
+function crossSlots() {
+  const { cols, rows } = YEAR_STAGE;
+  const cells = [];
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if ((x >= 9 && x <= 13) || (y >= 8 && y <= 12)) cells.push([x, y]);
+  return cells.sort((a, b) => (b[1] - a[1]) || (Math.abs(a[0] - 11) - Math.abs(b[0] - 11)) || (a[0] - b[0]));
+}
+
+function namesTogether(names) {
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+function yearCelebration(year, settings, progress = {}, partners = []) {
   const nt = !!(settings && settings.ntOnly);
+  const { cell, cols, top } = YEAR_STAGE;
+  const ox = (YEAR_STAGE.width - cols * cell) / 2;
+  const at = (x, y) => `left:${ox + x * cell}px;top:${top + y * cell}px`;
   const titleId = `year-done-${year}`;
+  const order = yearDays(progress, year, nt ? ['nt'] : null);
+  const slots = crossSlots();
+  const back = (x, y, w, hgt) => h('i', { class: 'backing', style: `left:${ox + x * cell - 1}px;top:${top + y * cell - 1}px;width:${w * cell + 1}px;height:${hgt * cell + 1}px` });
+  const cross = h('div', { class: 'year-cross', 'aria-hidden': 'true' }, back(9, 0, 5, 34), back(0, 8, 23, 5),
+    slots.map(([x, y], k) => h('i', { class: `day ${['nt', 'ot', 'wis'][(x + y) % 3]}`, style: at(x, y), dataset: { k: String(k), week: String(order[k].week), weekday: String(order[k].weekday) } })));
+  const cx = ox + 11.5 * cell, cy = top + 10.5 * cell;
+  const rays = Array.from({ length: 16 }, (_, k) => h('i', { class: 'year-ray', 'aria-hidden': 'true', style: `left:${cx}px;top:${cy - 1.5}px;--deg:${k * 22.5}deg` }));
+  const finished = partners.filter(p => yearComplete(p.progress || {}, year));
+  const first = readingsFor(year + 1, 1, 1).filter(r => !nt || r.track === 'nt').map(r => displayRef(r.ref)).join(' · ');
   const close = h('button', { type: 'button', class: 'btn primary year-done-close', text: 'Close' });
-  const screen = h('div', { class: `year-done${nt ? ' nt-only' : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId },
-    h('div', { class: 'year-done-inner' },
-      h('div', { class: 'year-quilt-wrap' },
-        h('div', { class: 'year-quilt', 'aria-hidden': 'true' },
-          Array.from({ length: READING_DAYS }, (_, i) => h('i', { style: `--r:${Math.floor(i / 20)}` }))),
-        celebrationBurst({ count: 24, from: -180, to: 165, near: 120, far: 185 })),
-      h('p', { class: 'year-done-label', text: `${year} · done` }),
-      h('h2', { id: titleId, text: 'You finished the M260 plan!' }),
-      h('p', { class: 'year-done-sub', text: `${nt ? 'Every New Testament reading' : 'Every reading'}, all 52 weeks: ${planRange(year)}.` }),
-      close));
+  const words = h('div', { class: 'year-words' },
+    h('h2', { id: titleId, text: 'You finished the M260 plan!' }),
+    h('p', { class: 'year-done-sub', text: nt ? `All 260 New Testament readings of ${year}, read.` : `All 260 days of ${year}, read.` }),
+    finished.length ? h('p', { class: 'year-done-together' },
+      finished.map(p => h('i', { class: `swatch ${p.pattern}`, 'aria-hidden': 'true' })), `${namesTogether(finished.map(p => p.name))} finished too.`) : null,
+    h('p', { class: 'year-done-next' }, `The ${year + 1} plan starts ${longDate(planStart(year + 1))}: `, h('b', { text: first }), '.'),
+    close);
+  const screen = h('div', { class: 'year-done', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId },
+    h('div', { class: 'year-stage' }, h('div', { class: 'year-sky', 'aria-hidden': 'true' }), rays, cross, words));
   const shut = () => screen.remove();
   close.addEventListener('click', shut);
   screen.addEventListener('keydown', e => { if (e.key === 'Escape') shut(); });
   return screen;
 }
 
+/* The replay, laid over the finished screen. Every effect only hides or briefly
+   changes what's already there, so finishing (or skipping) leaves the finished screen.
+   Timings in ms: the days fill from START to END, half steady and half your real
+   tempo, so a week you fell behind pauses and a catch-up Saturday lands as a burst. */
+function playYearCelebration(screen, year, settings) {
+  const START = 420, END = 3420;
+  const stage = screen.querySelector('.year-stage');
+  const days = [...screen.querySelectorAll('.year-cross .day')];
+  const order = days.map(d => ({ week: Number(d.dataset.week), weekday: Number(d.dataset.weekday) }));
+  const times = yearDays(getProgress(), year, settings && settings.ntOnly ? ['nt'] : null).map(d => d.t);
+  const t0 = times[0], span = times[times.length - 1] - t0;
+  const when = times.map((t, k) => START + (END - START) * (0.5 * k / 259 + 0.5 * (span ? (t - t0) / span : k / 259)));
+  const hide = (el, until) => el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: until });
+  const ink = 'var(--ink)';
+
+  screen.animate([{ background: ink }, { background: 'var(--paper)' }], { duration: 260, easing: 'steps(2, end)' });
+  const cross = screen.querySelector('.year-cross');
+  days.forEach((d, k) => {
+    cross.insertBefore(h('i', { class: 'ghost', style: d.getAttribute('style') }), cross.querySelector('.day'));
+    hide(d, when[k]);
+    d.animate([{ background: ink }, { background: ink }], { duration: 110, delay: when[k] }); // each day lands with a tiny tick flash
+  });
+  cross.querySelectorAll('.ghost').forEach(g => hide(g, 260));
+  cross.animate([{ filter: 'brightness(0)' }, { filter: 'brightness(0)' }], { duration: 150, delay: END + 220 }); // the whole cross ticks
+  screen.querySelectorAll('.year-ray').forEach((ray, k) => {
+    const deg = `rotate(${k * 22.5}deg) translateX(124px)`;
+    ray.animate([
+      { opacity: 1, transform: `${deg} scaleX(0)` },
+      { opacity: 1, offset: 0.3, transform: `${deg} scaleX(1)` },
+      { opacity: 0.25, offset: 0.55, transform: `${deg} scaleX(1)` },
+      { opacity: 1, offset: 0.8, transform: `${deg} scaleX(1)` },
+      { opacity: 1, transform: `${deg} scaleX(1)` },
+    ], { duration: 1400, delay: END + 420 + (k % 2) * 80, easing: 'steps(8, end)', fill: 'backwards' });
+  });
+  const words = screen.querySelector('.year-words');
+  hide(words, END + 700);
+  words.querySelector('h2').animate([{ opacity: 0, transform: 'scale(1.5)' }, { opacity: 1, transform: 'none' }], { duration: 330, delay: END + 700, easing: 'steps(3, end)', fill: 'backwards' });
+  [...words.children].slice(1).forEach((el, i) => hide(el, END + 1080 + i * 200));
+
+  // The riffle: that day's reading and the count, while the cross fills.
+  const riffle = h('p', { class: 'year-riffle', 'aria-hidden': 'true' });
+  const count = h('p', { class: 'year-count', 'aria-hidden': 'true' });
+  stage.append(riffle, count);
+  const refOf = o => displayRef(readingsFor(year, o.week, o.weekday)[0].ref);
+  const begin = performance.now();
+  let skipped = false;
+  const done = () => {
+    riffle.remove();
+    count.remove();
+    setTimeout(() => yearFireworks(screen), skipped ? 0 : 500);
+  };
+  const frame = now => {
+    if (!screen.isConnected) return;
+    const e = skipped ? Infinity : now - begin;
+    let n = 0;
+    while (n < when.length && when[n] <= e) n++;
+    if (n === when.length) { riffle.textContent = refOf(order[n - 1]); count.textContent = '260 of 260'; }
+    else if (n > 0) { riffle.textContent = refOf(order[n - 1]); count.textContent = `${n} of 260`; }
+    if (e < END + 700) requestAnimationFrame(frame);
+    else done();
+  };
+  requestAnimationFrame(frame);
+  // Tap anywhere (but Close) to skip to the end.
+  screen.addEventListener('click', e => {
+    if (e.target.closest('.year-done-close') || skipped) return;
+    skipped = true;
+    screen.getAnimations({ subtree: true }).forEach(anim => anim.finish());
+  });
+}
+
+/* Fireworks that keep going behind everything until Close: a little rocket rises from
+   the bottom and bursts into spinning squares, about every 1.3 seconds, on alternating
+   sides of the cross. Paused while the app is in the background. */
+function yearFireworks(screen) {
+  const sky = screen.querySelector('.year-sky');
+  const { width, height } = YEAR_STAGE;
+  const colors = ['var(--nt)', 'var(--ot)', 'var(--wis)'];
+  let side = Math.random() < 0.5;
+  const spark = (x, y, size, color, tall = 1) => {
+    const el = h('i', { class: 'spark', style: `left:${x}px;top:${y}px;width:${size}px;height:${size * tall}px;background:${color}` });
+    sky.append(el);
+    return el;
+  };
+  const next = () => {
+    if (!screen.isConnected) return;
+    if (!document.hidden) {
+      side = !side;
+      const x = side ? 45 + Math.random() * 70 : width - 115 + Math.random() * 70;
+      const y = 50 + Math.random() * 230;
+      const rocket = spark(x - 3, height, 6, 'var(--ink-2)', 2);
+      rocket.animate([{ visibility: 'visible', top: `${height}px` }, { visibility: 'visible', offset: 0.99, top: `${y}px` }, { visibility: 'hidden', top: `${y}px` }],
+        { duration: 360, easing: 'steps(6, end)' }).onfinish = () => rocket.remove();
+      for (let i = 0; i < 26; i++) {
+        const angle = (i / 26) * Math.PI * 2 + Math.random() * 0.35;
+        const reach = 40 + Math.random() * 60;
+        const x0 = x - 4, y0 = y - 4, x1 = x0 + Math.cos(angle) * reach, y1 = y0 + Math.sin(angle) * reach;
+        const bit = spark(x0, y0, 8, i % 5 === 4 ? 'var(--pen)' : colors[i % 3]);
+        bit.animate([
+          { visibility: 'visible', left: `${x0}px`, top: `${y0}px`, width: '8px', height: '8px', transform: 'rotate(0deg)' },
+          { visibility: 'visible', offset: 0.65, left: `${x1}px`, top: `${y1}px`, width: '8px', height: '8px', transform: 'rotate(90deg)' },
+          { visibility: 'visible', offset: 0.99, left: `${x1 + 2}px`, top: `${y1 + 45}px`, width: '4px', height: '4px', transform: 'rotate(180deg)' },
+          { visibility: 'hidden', left: `${x1 + 2}px`, top: `${y1 + 45}px`, width: '4px', height: '4px', transform: 'rotate(180deg)' },
+        ], { duration: 1300, delay: 360, easing: 'steps(9, end)' }).onfinish = () => bit.remove();
+      }
+    }
+    setTimeout(next, 950 + Math.random() * 700);
+  };
+  next();
+}
+
 function showYearCelebration(year, settings) {
   document.querySelectorAll('.year-done').forEach(el => el.remove());
-  const screen = yearCelebration(year, settings);
+  const account = getAccount();
+  const screen = yearCelebration(year, settings, getProgress(), mutualPartners(shapePartners(getSyncState(), account)));
   document.body.append(screen);
+  const fit = () => screen.style.setProperty('--fit', String(Math.min(1, (window.innerHeight - 16) / YEAR_STAGE.height, (window.innerWidth - 8) / YEAR_STAGE.width)));
+  fit();
+  window.addEventListener('resize', fit);
+  new MutationObserver((_, obs) => { if (!screen.isConnected) { window.removeEventListener('resize', fit); obs.disconnect(); } }).observe(document.body, { childList: true });
   screen.querySelector('.year-done-close').focus({ preventScroll: true });
+  const still = !window.matchMedia || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!still) playYearCelebration(screen, year, settings);
 }
 
 function todayList(day, rows, progress, partners, settings) {
