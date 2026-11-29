@@ -965,3 +965,11 @@ test('year: Close and Escape put the celebration away', () => {
   b.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   assert(!b.isConnected, 'Escape');
 });
+
+test('year: the riffle shows each day’s New or Old Testament reading, picked at random', () => {
+  const order = [{ week: 1, weekday: 1 }, { week: 1, weekday: 2 }, { week: 2, weekday: 5 }];
+  const coin = [0.2, 0.8, 0.6];
+  let i = 0;
+  assertEqual(riffleRefs(order, 2027, false, () => coin[i++]), [refOf(1, 1, 0), refOf(1, 2, 1), refOf(2, 5, 1)]);
+  assertEqual(riffleRefs(order, 2027, true, () => 0.9), [refOf(1, 1, 0), refOf(1, 2, 0), refOf(2, 5, 0)], 'New Testament only: always the New Testament');
+});

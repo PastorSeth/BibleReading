@@ -255,7 +255,7 @@ function celebrationBurst({ count = 12, from = -165, to = -15, near = 78, far = 
    of the year's 260 day squares, sixteen ochre lines around it, the words and
    a Close button. Then, with motion, it plays as "your year, replayed": the
    days fill the cross from the foot up in the order you actually finished
-   them, that day's reading riffling past, the whole cross flashes like a
+   them, that day's New or Old Testament reading riffling past, the whole cross flashes like a
    tick, the lines draw out, the words arrive, and fireworks keep going
    behind it all until Close. Designed in docs/mockups/year-done.html. */
 const YEAR_STAGE = { width: 360, height: 640, cell: 9, cols: 23, rows: 34, top: 20 };
@@ -292,6 +292,12 @@ function crossSlots() {
   const cells = [];
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if ((x >= 9 && x <= 13) || (y >= 8 && y <= 12)) cells.push([x, y]);
   return cells.sort((a, b) => (b[1] - a[1]) || (Math.abs(a[0] - 11) - Math.abs(b[0] - 11)) || (a[0] - b[0]));
+}
+
+// What the riffle shows for each day: its New or Old Testament reading, picked at
+// random (always the New Testament with "New Testament only").
+function riffleRefs(order, year, ntOnly, random = Math.random) {
+  return order.map(o => displayRef(readingsFor(year, o.week, o.weekday)[ntOnly || random() < 0.5 ? 0 : 1].ref));
 }
 
 function namesTogether(names) {
@@ -372,7 +378,7 @@ function playYearCelebration(screen, year, settings) {
   const riffle = h('p', { class: 'year-riffle', 'aria-hidden': 'true' });
   const count = h('p', { class: 'year-count', 'aria-hidden': 'true' });
   stage.append(riffle, count);
-  const refOf = o => displayRef(readingsFor(year, o.week, o.weekday)[0].ref);
+  const refs = riffleRefs(order, year, !!(settings && settings.ntOnly));
   const begin = performance.now();
   let skipped = false;
   const done = () => {
@@ -385,8 +391,7 @@ function playYearCelebration(screen, year, settings) {
     const e = skipped ? Infinity : now - begin;
     let n = 0;
     while (n < when.length && when[n] <= e) n++;
-    if (n === when.length) { riffle.textContent = refOf(order[n - 1]); count.textContent = '260 of 260'; }
-    else if (n > 0) { riffle.textContent = refOf(order[n - 1]); count.textContent = `${n} of 260`; }
+    if (n > 0) { riffle.textContent = refs[n - 1]; count.textContent = `${n} of 260`; }
     if (e < END + 700) requestAnimationFrame(frame);
     else done();
   };
