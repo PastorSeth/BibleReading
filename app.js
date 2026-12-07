@@ -176,8 +176,8 @@ function topBar(syncState) {
 // opts.label: a line in place of the track name; opts.more: something under the reference.
 function readingRow(item, done, partners, settings, opts = {}) {
   const links = settings.showLinks
-    ? bibliaLinks(item.ref).map(l =>
-      h('a', { class: 'read-online', href: appLink(l.url, !!settings.android), target: '_blank', rel: 'noopener', 'aria-label': `Read ${l.label} online` }, icon('link')))
+    ? readingLinks(item.ref, { bibleApp: !!settings.bibleApp, android: !!settings.android }).map(l =>
+      h('a', { class: 'read-online', href: l.url, target: '_blank', rel: 'noopener', 'aria-label': `Read ${l.label} ${l.app ? `in the ${l.app}` : 'online'}` }, icon('link')))
     : [];
   return h('li', { class: trackClass(item.track) },
     h('button', { class: 'tick', type: 'button', 'aria-pressed': String(done), 'aria-label': `Mark ${displayRef(item.ref)} read`, dataset: { id: item.id } },
@@ -821,7 +821,10 @@ function renderAccount(settings, account, syncState, behind = 0, confirming = fa
         h('label', { class: 'check-field' }, h('input', { type: 'checkbox', name: 'ntOnly', checked: settings.ntOnly }),
           h('span', { text: 'New Testament only' })),
         h('label', { class: 'check-field' }, h('input', { type: 'checkbox', name: 'showLinks', checked: settings.showLinks }),
-          h('span', { text: 'Show links to read online' }))),
+          h('span', { text: 'Show links to read online' })),
+        // Where those links go: Logos or Biblia (ref.ly), or else the YouVersion Bible App. Only with links on.
+        settings.showLinks ? h('label', { class: 'check-field sub' }, h('input', { type: 'checkbox', name: 'bibleApp', checked: settings.bibleApp }),
+          h('span', { text: 'Open them in the YouVersion Bible App' })) : null),
       catchMeUpSection(behind, confirming),
       standalone ? null : h('p', { class: 'muted tip', text: 'Tip: add this app to your home screen. Your checkmarks are kept safest there.' })));
 }
@@ -1354,7 +1357,7 @@ function boot() {
     return undefined;
   });
   app.addEventListener('change', e => {
-    if (['showLinks', 'hideBehind', 'ntOnly'].includes(e.target.name)) saveSettings({ [e.target.name]: e.target.checked });
+    if (['showLinks', 'bibleApp', 'hideBehind', 'ntOnly'].includes(e.target.name)) saveSettings({ [e.target.name]: e.target.checked });
     else return;
     render();
   });

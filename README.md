@@ -14,7 +14,7 @@ Weekends are left open for catching up or rest. Each year keeps its own checkmar
 
 - `readings.js`: **every reading in the plan**, in order. Change a reading here and the app follows.
 - `plan.js`: works out which readings fall on which day.
-- `links.js`: builds the small "read online" links. They're ref.ly short links (like `https://ref.ly/Lk3`): on an iPhone with Logos or the Biblia app they open the app, otherwise Biblia.com in the reader's preferred Bible (ESV if they aren't signed in). On Android phones the link is a Chrome "intent" link that tries the Logos app (`com.logos.androidlogos`) and falls back to the same ref.ly link if Logos isn't installed or doesn't accept it.
+- `links.js`: builds the small "read online" links. They're ref.ly short links (like `https://ref.ly/Lk3`): on an iPhone with Logos or the Biblia app they open the app, otherwise Biblia.com in the reader's preferred Bible (ESV if they aren't signed in). On Android phones the link is a Chrome "intent" link that tries the Logos app (`com.logos.androidlogos`) and falls back to the same ref.ly link if Logos isn't installed or doesn't accept it. With "Open them in the YouVersion Bible App" on in settings, they're bible.com links in the NIV (like `https://www.bible.com/bible/111/LUK.3`), which open the Bible App on iPhone and Android when it's installed; bible.com links have to name a translation and can't run into a second chapter, so a reading that does links to the chapter it starts in.
 - `store.js`: saves checkmarks and settings on the phone.
 - `sync.js` and `sync-config.js`: the optional link to your Google Sheet. **`sync-config.js` is the file you'll edit** to turn accounts on.
 - `app.js`, `index.html`, `style.css`: the screens and the look.

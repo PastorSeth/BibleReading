@@ -203,7 +203,7 @@ A heavy-bordered square you press like a pen.
 - **Focus:** 3px ink outline, 3px offset.
 
 ### Reading Row
-- Tick box left, then the reference (Headline), then a 14px secondary-ink line with track name and a quiet 14px external-link icon (ref.ly online link, hidden when links are switched off). Partner names stack on the right at 13px, each with a 14px halftone swatch; initials with 3+ partners, "+N" past three.
+- Tick box left, then the reference (Headline), then a 14px secondary-ink line with track name and a quiet 14px external-link icon (a ref.ly online link, or a bible.com link with "Open them in the YouVersion Bible App" on; hidden when links are switched off). Partner names stack on the right at 13px, each with a 14px halftone swatch; initials with 3+ partners, "+N" past three.
 - Rows are separated by 1px rule hairlines; the list opens with a 2px ink rule.
 - **On weekends, "To catch up" is only that week's unread readings,** grouped under New Testament, Old Testament, and Psalms and Proverbs (each a quiet 16px heading over its own list), Monday to Friday within each. Each row's line reads "Tuesday’s reading" in place of the track name. A reading ticked there stays (so it can be unticked) until you leave the page. Earlier weeks stay on the Catch up page. It shows even with "Hide how far behind I am" on (that setting, on by default, only hides the weekday "readings to catch up" line).
 - **On weekends, a finished week says so.** When every reading of that week is ticked (just the New Testament with "New Testament only"), a small card takes the place of Monday's readings: a 2px ink border on the lighter Field color, a 12px red uppercase label ("Week 47 · done"), then "Great job! You’re all caught up!" (Vollkorn 700, 22px, balanced wrap) over a 15px secondary line, "The next readings start Monday, November 30." No icon. The week grid stays below. **Arrival:** the first time it shows for a finished week (not on redraws), the card does a stepped e-ink refresh (ink, then paper, 260ms) and the title presses in over 3 steps. If the week's celebration hasn't played yet (the week was finished some other way), it plays right after, from the card's top edge (see The Week, Finished). Reduced motion: no refresh or press-in.
@@ -259,7 +259,7 @@ A heavy-bordered square you press like a pen.
 - **Do** use a track ink only for a done reading, its grid cell, its plan dot, or its key.
 - **Do** draw a partner's marks as a halftone of the track ink (dots, diagonal, lines, in that order); keep your own marks solid.
 - **Do** keep references at 26px bold and the date as the largest text on the screen.
-- **Do** keep the online-link icon small and in secondary ink (at least 3:1), pointing at ref.ly (no version), and hide it entirely when links are switched off.
+- **Do** keep the online-link icon small and in secondary ink (at least 3:1), pointing at ref.ly (no version) unless the reader chose the Bible App, and hide it entirely when links are switched off.
 - **Do** honor reduced motion: the tick-box refresh becomes an instant change, and a week's celebration becomes its slip, still.
 
 ### Don't:

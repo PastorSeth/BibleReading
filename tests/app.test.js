@@ -283,6 +283,17 @@ test('app: reading links use the Android form only on Android', () => {
   assert(href({ showLinks: true, android: true }).startsWith('intent://ref.ly/Lk1#Intent;'), 'Android link');
 });
 
+test('app: with the Bible App chosen, reading links go to bible.com and say so', () => {
+  const link = s => renderToday(new Date(2027, 0, 4, 8), {}, s, NO_SYNC).querySelector('a.read-online');
+  for (const android of [false, true]) {
+    const a = link({ showLinks: true, bibleApp: true, android });
+    assertEqual(a.getAttribute('href'), 'https://www.bible.com/bible/111/LUK.1');
+    assertEqual(a.getAttribute('aria-label'), 'Read Luke 1 in the Bible App');
+  }
+  assertEqual(link({ showLinks: true, bibleApp: false }).getAttribute('aria-label'), 'Read Luke 1 online');
+  assertEqual(link({ showLinks: false, bibleApp: true }), null, 'no links at all when they are switched off');
+});
+
 test('app: catch me up marks every reading before today as read', () => withCleanStore(() => {
   const wed = new Date(2027, 0, 6, 9);
   setDone('2027-w01d1-nt', true, 1);
@@ -471,6 +482,17 @@ test('settings: the account page has both switches', () => withEndpoint('', '', 
   assertEqual(el.querySelector('input[name="ntOnly"]').checked, false);
   assertIncludes(el.textContent, 'Hide how far behind I am');
   assertIncludes(el.textContent, 'New Testament only');
+}));
+
+test('settings: the Bible App choice sits under the links switch, only while links are on', () => withEndpoint('', '', () => {
+  const on = renderAccount({ showLinks: true, bibleApp: false, hideBehind: true, ntOnly: false }, null, NO_SYNC);
+  const box = on.querySelector('input[name="bibleApp"]');
+  assert(box, 'there with links on');
+  assertEqual(box.checked, false, 'off by default: links go to Logos or Biblia');
+  assertEqual(box.closest('label').textContent, 'Open them in the YouVersion Bible App');
+  assert(on.querySelector('input[name="showLinks"]').closest('label').compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING, 'right under it');
+  assertEqual(renderAccount({ showLinks: true, bibleApp: true, hideBehind: true, ntOnly: false }, null, NO_SYNC).querySelector('input[name="bibleApp"]').checked, true);
+  assertEqual(renderAccount({ showLinks: false, bibleApp: true, hideBehind: true, ntOnly: false }, null, NO_SYNC).querySelector('input[name="bibleApp"]'), null, 'hidden with links off');
 }));
 
 // Buttons that wait on the server say so while they wait.

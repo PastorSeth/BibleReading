@@ -73,3 +73,37 @@ test('links: isAndroid', () => {
   assertEqual(isAndroid('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148'), false);
   assertEqual(isAndroid('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120 Safari/537.36'), false);
 });
+
+const NIV = 'https://www.bible.com/bible/111/';
+test('links: the Bible App gets bible.com links in the NIV', () => {
+  const app = ref => bibleAppLinks(ref).map(l => l.url.slice(NIV.length));
+  assertEqual(app('Luke 10'), ['LUK.10']);
+  assertEqual(app('Genesis 25:19-34'), ['GEN.25.19-34'], 'a verse range in one chapter');
+  assertEqual(app('Psalm 119:25-48'), ['PSA.119.25-48']);
+  assertEqual(app('Jude'), ['JUD.1'], 'a one-chapter book');
+  assertEqual(app('Philemon'), ['PHM.1']);
+  assertEqual(app('Exodus 13:17–14'), ['EXO.13'], 'into the next chapter: where it starts');
+  assertEqual(app('Exodus 35–36:1'), ['EXO.35']);
+  assertEqual(app('Joshua 5:10–6'), ['JOS.5']);
+  assertEqual(app('Deuteronomy 32:48-52; 34'), ['DEU.32.48-52', 'DEU.34']);
+  assertEqual(bibleAppLinks('Deuteronomy 32:48-52; 34').map(l => l.label), ['Deuteronomy 32:48–52', 'Deuteronomy 34']);
+  assertEqual(app('Ezekiel 1:1-3; 36:16-38'), ['EZK.1.1-3', 'EZK.36.16-38']);
+  assertEqual(app('Joel 2'), ['JOL.2']);
+  assertEqual(app('John 3'), ['JHN.3']);
+});
+
+test('links: every plan reference has a Bible App link', () => {
+  const shape = /^https:\/\/www\.bible\.com\/bible\/111\/[1-3]?[A-Z]{2,3}\.\d+(\.\d+(-\d+)?)?$/;
+  [NT_READINGS, OT_READINGS, PSALM_READINGS, PROVERBS_READINGS].forEach(list => list.forEach(ref => {
+    const links = bibleAppLinks(ref);
+    assert(links.length >= 1, `no link for ${ref}`);
+    links.forEach(l => assert(shape.test(l.url), `${ref} → ${l.url}`));
+  }));
+});
+
+test('links: readingLinks goes where the reader chose', () => {
+  assertEqual(readingLinks('Luke 3'), [{ label: 'Luke 3', url: 'https://ref.ly/Lk3', app: null }], 'Logos or Biblia by default');
+  assert(readingLinks('Luke 3', { android: true })[0].url.startsWith('intent://ref.ly/Lk3#Intent;'), 'in its Android form on Android');
+  assertEqual(readingLinks('Luke 3', { bibleApp: true, android: true }), [{ label: 'Luke 3', url: `${NIV}LUK.3`, app: 'Bible App' }],
+    'the Bible App, the same link on every phone (its own app links open the app)');
+});

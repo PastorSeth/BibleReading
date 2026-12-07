@@ -51,19 +51,68 @@ function bibliaPassage(book, rest) {
   return rest.replace(/–/g, '-').replace(/:/g, '.');
 }
 
-function bibliaLinks(ref) {
-  const links = [];
+// A reading in its pieces, one per link: "Deuteronomy 32:48-52; 34" is
+// { book: 'Deuteronomy', rest: '32:48-52' } and { book: 'Deuteronomy', rest: '34' }.
+function passagePieces(ref) {
+  const pieces = [];
   let book = '';
   ref.split(';').map(p => p.trim()).filter(Boolean).forEach(piece => {
     const named = piece.match(/^((?:[1-3] )?[A-Za-z]+(?: [A-Za-z]+)*)(?: (.+))?$/);
     const rest = named ? named[2] || '' : piece;
     if (named) book = named[1];
-    links.push({
-      label: displayRef(rest ? `${book} ${rest}` : book),
-      url: `https://ref.ly/${BOOK_ABBR[book] || book.replace(/ /g, '')}${bibliaPassage(book, rest)}`,
-    });
+    pieces.push({ book, rest, label: displayRef(rest ? `${book} ${rest}` : book) });
   });
-  return links;
+  return pieces;
+}
+
+function bibliaLinks(ref) {
+  return passagePieces(ref).map(({ book, rest, label }) =>
+    ({ label, url: `https://ref.ly/${BOOK_ABBR[book] || book.replace(/ /g, '')}${bibliaPassage(book, rest)}` }));
+}
+
+/* ---------- The Bible App (YouVersion), if chosen in settings ----------
+   bible.com links. On an iPhone or Android phone with the Bible App, they open the
+   app (bible.com's app-link files name it, checked 2026-12-07); otherwise bible.com.
+   - They have to name a translation (bible.com won't take a link without one): NIV,
+     which is 111 on bible.com.
+   - Books use the standard three-letter codes (BIBLE_APP_BOOKS below).
+   - A link can't run from one chapter into the next (bible.com says "not found"), so
+     a reading that does ("Exodus 13:17–14", "Exodus 35–36:1") links to the chapter
+     it starts in; the reader reads on from there. Verse ranges in one chapter
+     ("Genesis 25:19-34") are kept. */
+const BIBLE_APP_VERSION = 111; // NIV
+
+const BIBLE_APP_BOOKS = {
+  'Genesis': 'GEN', 'Exodus': 'EXO', 'Leviticus': 'LEV', 'Numbers': 'NUM', 'Deuteronomy': 'DEU',
+  'Joshua': 'JOS', 'Judges': 'JDG', 'Ruth': 'RUT', '1 Samuel': '1SA', '2 Samuel': '2SA',
+  '1 Kings': '1KI', '2 Kings': '2KI', 'Ezra': 'EZR', 'Nehemiah': 'NEH', 'Esther': 'EST', 'Job': 'JOB',
+  'Psalm': 'PSA', 'Proverbs': 'PRO', 'Isaiah': 'ISA', 'Jeremiah': 'JER', 'Ezekiel': 'EZK', 'Daniel': 'DAN',
+  'Hosea': 'HOS', 'Joel': 'JOL', 'Amos': 'AMO', 'Jonah': 'JON', 'Micah': 'MIC', 'Zechariah': 'ZEC',
+  'Malachi': 'MAL', 'Matthew': 'MAT', 'Mark': 'MRK', 'Luke': 'LUK', 'John': 'JHN', 'Acts': 'ACT',
+  'Romans': 'ROM', '1 Corinthians': '1CO', '2 Corinthians': '2CO', 'Galatians': 'GAL', 'Ephesians': 'EPH',
+  'Philippians': 'PHP', 'Colossians': 'COL', '1 Thessalonians': '1TH', '2 Thessalonians': '2TH',
+  '1 Timothy': '1TI', '2 Timothy': '2TI', 'Titus': 'TIT', 'Philemon': 'PHM', 'Hebrews': 'HEB',
+  'James': 'JAS', '1 Peter': '1PE', '2 Peter': '2PE', '1 John': '1JN', '2 John': '2JN', '3 John': '3JN',
+  'Jude': 'JUD', 'Revelation': 'REV',
+};
+
+// "C" → "C", "C:A" → "C.A", "C:A-B" → "C.A-B"; anything running into another chapter → "C".
+function bibleAppPassage(rest) {
+  if (!rest) return '1'; // a one-chapter book, named alone
+  if (rest.includes('–')) return rest.split(/[–:]/)[0];
+  return rest.replace(':', '.');
+}
+
+function bibleAppLinks(ref) {
+  return passagePieces(ref).map(({ book, rest, label }) =>
+    ({ label, url: `https://www.bible.com/bible/${BIBLE_APP_VERSION}/${BIBLE_APP_BOOKS[book]}.${bibleAppPassage(rest)}` }));
+}
+
+// The links for a reading, for where the reader has chosen to read: the Bible App, or ref.ly
+// (in its Android form on Android). Each is { label, url, app } (app: which, for its name).
+function readingLinks(ref, { bibleApp = false, android = false } = {}) {
+  if (bibleApp) return bibleAppLinks(ref).map(l => Object.assign(l, { app: 'Bible App' }));
+  return bibliaLinks(ref).map(l => ({ label: l.label, url: appLink(l.url, android), app: null }));
 }
 
 /* Android: plain ref.ly links don't open Logos there (no app-link file), so on
