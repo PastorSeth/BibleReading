@@ -4,7 +4,7 @@ test('sw: app shell lists every app file', async () => {
   ['./', 'index.html', 'style.css', 'readings.js', 'plan.js', 'links.js', 'store.js', 'sync-config.js', 'sync.js',
     'app.js', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
     'fonts/AlegreyaSans-Regular.woff2', 'fonts/AlegreyaSans-Bold.woff2', 'fonts/Vollkorn-Bold.woff2',
-    'gospel.js', 'fonts/biro-script.otf']
+    'gospel.js', 'week-done.js', 'fonts/biro-script.otf']
     .forEach(f => assert(sw.includes(`'${f}'`), `service worker should cache ${f}`));
 });
 

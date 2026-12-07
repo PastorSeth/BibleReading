@@ -50,12 +50,13 @@ The plan was made by someone who couldn't stick with other plans, and the app fo
 - Works fully with no account. Checkmarks are saved on the phone.
 - Optional username + PIN account syncs to a Google Sheet. There's a "Forgot your PIN?" email link to Seth.
 - Five tabs, with Today in the middle: Extras, Week, Today, Plan, Account.
-- **Today:** the day's three readings to tick. With two or more partners, name tabs pick whose week sits beside yours. On weekends, this week's missed readings, grouped by reading, and a small "Great job! You're all caught up!" card with a little celebration once the week is done. An install prompt (an Android button, iPhone instructions).
+- **Today:** the day's three readings to tick. With two or more partners, name tabs pick whose week sits beside yours. On weekends, this week's missed readings, grouped by reading, and a small "Great job! You're all caught up!" card once the week is done. An install prompt (an Android button, iPhone instructions).
 - **Catch up:** missed readings, newest week first.
 - **Week:** any week of the plan, one at a time, with previous and next arrows.
 - **Plan:** "The M260 Plan", all 52 weeks, with a year switch for looking back.
 - **Extras:** About this reading plan (Seth's own description of the M260), Printable plan ("M260 <year> Bible Reading Plan", a year on two pages), HEAR Method and MAPS Method for Bible Study (written in our own words, with their sources credited and linked), The Gospel (the gospel bridge from the First Ten Days study, Day 5), and Share this app with a friend.
 - **Account and settings:** sign in or sign up; reading partners (add, reorder, and a Partner requests page with Dismiss); and settings: Hide how far behind I am (on by default; hides only the weekday catch-up line), New Testament only, Show links to read online, and Catch me up (marks every reading before today as read).
+- **Finishing a week:** ticking a week's last reading plays a small celebration: squares, dashes or outlines in the reading inks burst from the box you ticked, then a slip above the tab bar says "Week 12, read." while its squares do a trick. Each half is picked at random (156 pairs, neither half repeating), about three seconds in all, never over the whole screen. Once per week; if the week was finished another way, it plays when the weekend card first shows.
 - **Finishing the year:** a full-screen celebration, "You finished the M260 plan!", that replays your year as a cross, with fireworks.
 - Online links are ref.ly short links. On iPhone they open Logos or the Biblia app, otherwise Biblia.com in the reader's preferred Bible (ESV if not signed in). On Android they try the Logos app first, then fall back to ref.ly.
 - Must cost $0 to run, and work offline and on iPhone and Android.

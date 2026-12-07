@@ -105,18 +105,15 @@ main > .readings:first-child { margin-top: 18px; }
 .caught-up-label { margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--pen); }
 .caught-up-title { font-family: var(--display); font-size: 22px; font-weight: 700; line-height: 1.15; margin: 0 0 4px; text-wrap: balance; }
 .caught-up .muted { margin: 0; font-size: 15px; }
-/* The card's arrival, once per finished week: an e-ink refresh (ink, then paper,
-   stepped like the tick boxes), the words pressing in, and twelve squares in the
-   reading colors bursting up from the card. None of it with reduced motion. */
+/* The card's arrival: an e-ink refresh (ink, then paper, stepped like the tick
+   boxes) and the words pressing in. None of it with reduced motion. The week's
+   celebration itself is in week-done.js (styles below, "The week, finished"). */
 .caught-up { position: relative; }
 .caught-up.arrive { animation: card-refresh 260ms steps(1, end) both; }
 @keyframes card-refresh { 0% { background: var(--ink); } 50% { background: var(--paper); } }
 .caught-up.arrive .caught-up-title { transform-origin: left center; animation: press-in 330ms 240ms steps(3, end) both; }
 @keyframes press-in { from { opacity: 0; transform: scale(1.1); } to { opacity: 1; transform: none; } }
-.burst { position: absolute; left: 50%; top: 0; width: 0; height: 0; z-index: 2; pointer-events: none; }
-.burst i { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; background: var(--c); opacity: 0; animation: burst 720ms calc(260ms + var(--d)) steps(6, end) forwards; }
-@keyframes burst { 0% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)); } }
-@media (prefers-reduced-motion: reduce) { .caught-up.arrive, .caught-up.arrive .caught-up-title { animation: none; } .burst { display: none; } }
+@media (prefers-reduced-motion: reduce) { .caught-up.arrive, .caught-up.arrive .caught-up-title { animation: none; } }
 /* Today: after ticking a catch-up reading, a prompt brings the next one. */
 .readings li:has(.keep-going) { align-items: flex-start; } /* the tick stays beside the reference */
 .keep-going { margin-top: 10px; display: inline-flex; align-items: center; gap: 4px; font: inherit; font-size: 15px; font-weight: 700; color: var(--ink); background: none; border: 1.5px solid var(--ink); border-radius: 0; padding: 6px 8px 6px 10px; cursor: pointer; }
@@ -361,6 +358,29 @@ nav.tabs svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stro
 .source-label { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
 .extras .source p { margin: 0; }
 .source a { color: var(--ink); }
+
+/* ---------- The week, finished: small celebrations (week-done.js) ----------
+   Squares bursting from the tick box, then a slip just above the tab bar holding
+   the week's squares. week-done.js moves the pieces; here they're drawn. Nothing
+   here takes a tap, and pieces are hidden until they move. */
+.week-done { position: fixed; z-index: 45; margin: 0; pointer-events: none; }
+.wd-slip { left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 12px 18px 12px 14px; background: var(--field); border: 2px solid var(--ink); }
+.wd-grid { position: relative; flex: none; }
+.wd-grid i { position: absolute; width: 14px; height: 14px; background: var(--c); }
+.wd-words { margin: 0; font-family: var(--display); font-size: 20px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+.wd-sky { inset: 0; overflow: hidden; }
+.wd-bit, .wd-echo, .wd-frame, .wd-trace, .wd-check { position: absolute; display: block; visibility: hidden; }
+.wd-echo { border: 2.5px solid; }
+.wd-corner { position: absolute; width: 9px; height: 9px; border: 0 solid currentColor; }
+.wd-corner.tl { left: 0; top: 0; border-width: 2.5px 0 0 2.5px; }
+.wd-corner.tr { right: 0; top: 0; border-width: 2.5px 2.5px 0 0; }
+.wd-corner.bl { left: 0; bottom: 0; border-width: 0 0 2.5px 2.5px; }
+.wd-corner.br { right: 0; bottom: 0; border-width: 0 2.5px 2.5px 0; }
+.wd-trace { fill: none; stroke-width: 2.5; stroke-linecap: square; overflow: visible; }
+.wd-strike { position: absolute; display: block; height: 3px; background: var(--ink); }
+.wd-check { fill: none; stroke-width: 3; stroke-linecap: square; }
+.wd-check path { stroke-dasharray: 24; stroke-dashoffset: 24; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* ---------- The year, finished: a full-screen celebration ----------
    A 360 by 640 stage, scaled down to fit short screens (--fit). Layers, back to

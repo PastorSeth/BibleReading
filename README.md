@@ -20,6 +20,7 @@ Weekends are left open for catching up or rest. Each year keeps its own checkmar
 - `app.js`, `index.html`, `style.css`: the screens and the look.
 - `manifest.json`, `service-worker.js`, `icons/`: what makes it installable and work offline.
 - `gospel.js`: the words and the hand-drawn bridge for Extras → The Gospel (from the First Ten Days study, Day 5).
+- `week-done.js`: the small celebration for finishing a week (12 bursts from the tick box, then 13 tricks on a slip, picked at random). To try any pair, serve the folder as for the tests (below) and open `http://localhost:8790/docs/mockups/week-done.html`.
 - `fonts/`: Vollkorn and Alegreya Sans for the app, and Biró Script for the handwriting in the Gospel bridge (see `fonts/README.md`).
 - `sheet-setup/apps-script-code.gs`: the script that runs inside your Google Sheet for accounts and syncing.
 - `tests/` and `tools/run-tests.sh`: automated checks.

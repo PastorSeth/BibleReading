@@ -237,15 +237,19 @@ function weekendCatchUp(day, progress, partners, settings, stay) {
   return groups.length ? [h('h2', { text: 'To catch up' }), groups] : null;
 }
 
-// Small squares in the three reading colors that burst out (by default, up from the
-// weekend card), then vanish. Angles in degrees; every other square flies the shorter way.
-function celebrationBurst({ count = 12, from = -165, to = -15, near = 78, far = 118 } = {}) {
-  const colors = ['nt', 'ot', 'wis'];
-  return h('span', { class: 'burst', 'aria-hidden': 'true' }, Array.from({ length: count }, (_, i) => {
-    const angle = (from + i * ((to - from) / (count - 1))) * Math.PI / 180;
-    const reach = i % 2 ? near : far;
-    return h('i', { style: `--x:${Math.round(Math.cos(angle) * reach)}px;--y:${Math.round(Math.sin(angle) * reach)}px;--c:var(--${colors[i % 3]});--d:${(i % 4) * 45}ms` });
-  }));
+const stillMotion = () => !window.matchMedia || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Every reading of a week read (just the New Testament with "New Testament only").
+function weekComplete(progress, year, week, tracks = null) {
+  return weekItemIds(year, week).filter(id => inTracks(id, tracks)).every(id => isDone(progress, id));
+}
+
+// After ticking id: the week it just finished, as { year, week }, or null.
+// Finishing a week plays one of the little celebrations in week-done.js.
+function justFinishedWeek(id, progress, tracks = null) {
+  const p = parseItemId(id);
+  if (!p || !inTracks(id, tracks) || !isDone(progress, id)) return null;
+  return weekComplete(progress, p.year, p.week, tracks) ? { year: p.year, week: p.week } : null;
 }
 
 /* ---------- The year, finished ----------
@@ -261,9 +265,7 @@ function celebrationBurst({ count = 12, from = -165, to = -15, near = 78, far = 
 const YEAR_STAGE = { width: 360, height: 640, cell: 9, cols: 23, rows: 34, top: 20 };
 
 function yearComplete(progress, year, tracks = null) {
-  for (let w = 1; w <= WEEKS; w++) {
-    if (!weekItemIds(year, w).filter(id => inTracks(id, tracks)).every(id => isDone(progress, id))) return false;
-  }
+  for (let w = 1; w <= WEEKS; w++) if (!weekComplete(progress, year, w, tracks)) return false;
   return true;
 }
 
@@ -437,7 +439,7 @@ function yearFireworks(screen) {
 }
 
 function showYearCelebration(year, settings) {
-  document.querySelectorAll('.year-done').forEach(el => el.remove());
+  document.querySelectorAll('.year-done, .week-done').forEach(el => el.remove());
   const account = getAccount();
   const screen = yearCelebration(year, settings, mutualPartners(shapePartners(getSyncState(), account)));
   document.body.append(screen);
@@ -563,12 +565,12 @@ function renderToday(now, progress, settings, syncState, kept = keptOnToday, sta
     append(main, weekendCatchUp(day, progress, partners, settings, stay)); // just this week, so it shows even when hiding how far behind
     const nextMonday = shortDate(dateFor(day.year, day.nextWeek, 1));
     // The whole week read: a well done in place of Monday's readings. The first time it
-    // shows (each time the week is finished) it arrives with a little celebration.
-    if (weekItemIds(day.year, day.week).filter(id => inTracks(id, tracksFor(settings))).every(id => isDone(progress, id))) {
+    // shows (each time the week is finished) it arrives with an e-ink refresh, and if the
+    // week hasn't had its celebration yet (finished on another phone, say) it gets it then.
+    if (weekComplete(progress, day.year, day.week, tracksFor(settings))) {
       const arrive = celebratedWeek !== `${day.year}-${day.week}`;
       celebratedWeek = `${day.year}-${day.week}`;
-      append(main, h('section', { class: `caught-up${arrive ? ' arrive' : ''}` },
-        arrive ? celebrationBurst() : null,
+      append(main, h('section', { class: `caught-up${arrive ? ' arrive' : ''}`, dataset: { year: String(day.year), week: String(day.week) } },
         h('p', { class: 'caught-up-label', text: `Week ${day.week} · done` }),
         h('p', { class: 'caught-up-title', text: 'Great job! You’re all caught up!' }),
         h('p', { class: 'muted', text: `The next readings start Monday, ${nextMonday}.` })));
@@ -1209,6 +1211,7 @@ function render() {
   }
   app.replaceChildren(...[previewing ? previewBanner(now) : null, screen, tabBar(route, now)].filter(Boolean));
   updateBridge(app);
+  celebrateArrivingCard(app, settings);
   if (focusedId) {
     const again = app.querySelector(`.tick[data-id="${focusedId}"]`);
     if (again) again.focus();
@@ -1220,6 +1223,19 @@ function renderSoon(ms) {
   renderTimer = setTimeout(render, ms);
 }
 
+// The weekend card arriving for a week that hasn't had its celebration (finished on
+// another phone, or with Catch me up): it gets one now, bursting from the card's top.
+function celebrateArrivingCard(app, settings) {
+  const card = app.querySelector('.caught-up.arrive');
+  if (!card) return;
+  const year = Number(card.dataset.year), week = Number(card.dataset.week);
+  if (weekCelebrated(year, week)) return;
+  noteWeekCelebrated(year, week);
+  setTimeout(() => {
+    if (card.isConnected) celebrateWeek(week, { ntOnly: !!settings.ntOnly, from: { kind: 'card', rect: card.getBoundingClientRect() }, still: stillMotion() });
+  }, WD_TIME.afterCard); // after the card's own arrival, so the burst doesn't compete with its title
+}
+
 function toggleReading(button) {
   const id = button.dataset.id;
   if (button.dataset.slot !== undefined) keptOnToday[button.dataset.slot] = id; // a Today row: stays put
@@ -1228,9 +1244,16 @@ function toggleReading(button) {
   setDone(id, nowDone);
   noteLocalChange();
   if (nowDone) {
-    const settings = getSettings();
-    const finished = justFinishedYear(id, getProgress(), tracksFor(settings));
+    const settings = getSettings(), tracks = tracksFor(settings), progress = getProgress();
+    const finished = justFinishedYear(id, progress, tracks);
+    const week = justFinishedWeek(id, progress, tracks);
     if (finished) setTimeout(() => showYearCelebration(finished, settings), 450); // after the tick's own animation
+    // Finishing a week: one little celebration, once (the year's own replaces it).
+    if (week && !weekCelebrated(week.year, week.week)) {
+      noteWeekCelebrated(week.year, week.week);
+      const from = { kind: 'box', rect: button.getBoundingClientRect() }; // measured now, before the row redraws
+      if (!finished) setTimeout(() => celebrateWeek(week.week, { ntOnly: settings.ntOnly, from, still: stillMotion() }), WD_TIME.afterTick);
+    }
   }
   button.classList.remove('refresh');
   void button.offsetWidth; // restart the e-ink refresh animation

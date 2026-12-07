@@ -15,6 +15,7 @@ const KEYS = {
   settings: 'br27.settings',
   partnerOrder: 'br27.partnerOrder', // { account: [partner, ...] }, lowercased
   dismissed: 'br27.dismissed',       // { account: [requester, ...] }, lowercased
+  weekDone: 'br27.weekDone',         // { weeks: ['2027-12', ...], last: 'check' }: see "Finished weeks" below
 };
 
 const DEFAULT_SETTINGS = { showLinks: true, hideBehind: true, ntOnly: false };
@@ -176,6 +177,37 @@ function dismissRequest(account, name) {
 function forgetDismissed(account, name) {
   const list = name ? getDismissed(account).filter(n => n !== name.toLowerCase()) : [];
   savePerAccount(KEYS.dismissed, account, list);
+}
+
+/* ---------- Finished weeks, as this phone has celebrated them ----------
+   Each finished week gets its little celebration once (unticking and
+   ticking the last reading again doesn't replay it), and the next one
+   is never the same as the last one shown. Kept on this phone only. */
+
+function readWeekDone() {
+  const v = readJSON(KEYS.weekDone, {});
+  const d = isPlainObject(v) ? v : {};
+  return { weeks: Array.isArray(d.weeks) ? d.weeks.filter(w => typeof w === 'string') : [], last: typeof d.last === 'string' ? d.last : null };
+}
+
+function weekCelebrated(year, week) {
+  return readWeekDone().weeks.includes(`${year}-${week}`);
+}
+
+// Keeps the newest 120 (more than two years of weeks).
+function noteWeekCelebrated(year, week) {
+  const d = readWeekDone();
+  if (!d.weeks.includes(`${year}-${week}`)) d.weeks.push(`${year}-${week}`);
+  writeJSON(KEYS.weekDone, { weeks: d.weeks.slice(-120), last: d.last });
+}
+
+function lastWeekCelebration() {
+  return readWeekDone().last;
+}
+
+function saveLastWeekCelebration(id) {
+  const d = readWeekDone();
+  writeJSON(KEYS.weekDone, { weeks: d.weeks, last: id });
 }
 
 // Back to a fresh, no-account phone. Settings (show online links) stay.

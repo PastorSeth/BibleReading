@@ -874,7 +874,7 @@ test('plan: the Plan tab is titled "The M260 Plan" whatever the year', () => {
   assertEqual(renderPlan(2027, new Date(2027, 0, 6), {}).querySelector('h1').textContent, 'The M260 Plan');
 });
 
-test('weekend: the caught-up card arrives with a little celebration, once', () => {
+test('weekend: the caught-up card arrives with an e-ink refresh, once', () => {
   const week2 = [];
   for (let d = 1; d <= 5; d++) readingsFor(2027, 2, d).forEach(r => week2.push(r.id));
   const sat = new Date(2027, 0, 16, 9);
@@ -883,10 +883,8 @@ test('weekend: the caught-up card arrives with a little celebration, once', () =
     celebratedWeek = null;
     const first = renderToday(sat, done(...week2), SETTINGS, NO_SYNC).querySelector('.caught-up');
     assert(first.classList.contains('arrive'), 'the first time it shows, it arrives');
-    const bits = [...first.querySelectorAll('.burst i')];
-    assertEqual(bits.length, 12);
-    assertEqual(first.querySelector('.burst').getAttribute('aria-hidden'), 'true');
-    assert(bits.every(b => /--x:/.test(b.getAttribute('style')) && /--c:var\(--(nt|ot|wis)\)/.test(b.getAttribute('style'))), 'each square flies its own way in a reading color');
+    assertEqual([first.dataset.year, first.dataset.week], ['2027', '2'], 'it says which week (for that week’s celebration)');
+    assertEqual(first.querySelector('.burst'), null, 'the celebration plays on its own (week-done.js), not inside the card');
     const again = renderToday(sat, done(...week2), SETTINGS, NO_SYNC).querySelector('.caught-up');
     assert(!again.classList.contains('arrive') && !again.querySelector('.burst'), 'redrawing the page does not replay it');
     renderToday(sat, done(...week2.slice(1)), SETTINGS, NO_SYNC); // one reading unticked: no card

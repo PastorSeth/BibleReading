@@ -74,6 +74,21 @@
         ],
         "createdAt": "2026-11-27T04:15:12.213Z",
         "reason": "Claude: historical mockup from before Seth chose Vollkorn + Alegreya Sans; kept as design history"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "biro script",
+        "createdAt": "2026-12-07T20:12:22.123Z",
+        "reason": "Claude: Biró Script is only the handwriting inside the Gospel bridge drawing (credited in style.css and fonts/README.md, shipped with the Gospel page); not part of the UI type system"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "tests/index.html"
+        ],
+        "createdAt": "2026-12-07T20:53:57.332Z",
+        "reason": "Claude: the in-browser test runner page, not app UI; Menlo is its monospace results font"
       }
     ]
   }

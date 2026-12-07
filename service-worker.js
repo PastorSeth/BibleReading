@@ -11,7 +11,7 @@
    Sheet and to Biblia.com always go straight to the network.
    ============================================================ */
 
-const CACHE_NAME = 'bible-reading-2027-v63';
+const CACHE_NAME = 'bible-reading-2027-v64';
 
 const APP_SHELL = [
   './',
@@ -24,6 +24,7 @@ const APP_SHELL = [
   'sync-config.js',
   'sync.js',
   'gospel.js',
+  'week-done.js',
   'app.js',
   'manifest.json',
   'icons/icon-192.png',

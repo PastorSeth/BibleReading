@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The week, finished: the bursts and the slips</title>
+<!-- Try out the little end-of-week celebration (week-done.js) on a real Today
+     screen: a burst from the tick box, then the slip. This page runs the app's own
+     code; nothing here is saved except which pair played last.
+     ?burst=ring&slip=wave&card=1&still=1&nt=1 presets it. -->
+<link rel="stylesheet" href="../../style.css">
+<style>
+  .try { position: sticky; top: 0; z-index: 10; display: grid; gap: 8px; padding: 10px 20px 12px; background: var(--faint); border-bottom: 2px solid var(--ink); font-size: 15px; }
+  .try-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+  .try select { font: inherit; font-size: 16px; color: var(--ink); background: var(--field); border: 2px solid var(--ink); border-radius: 0; padding: 6px 8px; }
+  .try .btn { padding: 6px 12px; font-size: 16px; }
+  .try label { display: inline-flex; align-items: center; gap: 6px; }
+  .try input { width: 18px; height: 18px; margin: 0; }
+  .try .played { min-height: 1.4em; line-height: 1.4; color: var(--ink-2); } /* its room is kept, so the page doesn't move when it fills in */
+</style>
+</head>
+<body>
+<div class="try">
+  <div class="try-row">
+    <select id="burst" aria-label="Which burst">
+      <option value="">Any burst</option>
+      <option value="none">No burst</option>
+      <option value="burst">Burst</option>
+      <option value="ring">Ring</option>
+      <option value="fountain">Fountain</option>
+      <option value="echo">Echo</option>
+      <option value="spiral">Pinwheel</option>
+      <option value="checks">Little checks</option>
+      <option value="pop">Pop</option>
+      <option value="streamers">Streamers</option>
+      <option value="sparks">Sparks</option>
+      <option value="corners">Corners</option>
+      <option value="turn">Turn</option>
+      <option value="trace">Trace</option>
+    </select>
+    <select id="slip" aria-label="Which slip">
+      <option value="">Any slip</option>
+      <option value="fill">Fill in</option>
+      <option value="wave">Wave</option>
+      <option value="flip">Flip</option>
+      <option value="check">Check mark</option>
+      <option value="stack">Stack</option>
+      <option value="spin">Spin</option>
+      <option value="ripple">Ripple</option>
+      <option value="shuffle">Shuffle</option>
+      <option value="twinkle">Twinkle</option>
+      <option value="dominoes">Dominoes</option>
+      <option value="roll">Roll</option>
+      <option value="bloom">Bloom</option>
+      <option value="strike">Crossed off</option>
+    </select>
+    <button type="button" class="btn primary" id="play">Play</button>
+  </div>
+  <div class="try-row">
+    <label><input type="checkbox" id="card"> From the weekend card</label>
+    <label><input type="checkbox" id="nt"> New Testament only</label>
+    <label><input type="checkbox" id="still"> Reduce Motion</label>
+  </div>
+  <div class="played" id="played" role="status"></div>
+</div>
+<div class="app" id="sheet"></div>
+
+<script src="../../readings.js"></script>
+<script src="../../plan.js"></script>
+<script src="../../links.js"></script>
+<script src="../../store.js"></script>
+<script src="../../sync-config.js"></script>
+<script src="../../sync.js"></script>
+<script src="../../gospel.js"></script>
+<script src="../../week-done.js"></script>
+<script src="../../app.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const NAMES = Object.fromEntries([...document.querySelectorAll('#burst option, #slip option')].map(o => [o.value, o.textContent]));
+  const params = new URLSearchParams(location.search);
+  ['burst', 'slip'].forEach(k => { $(k).value = params.get(k) || ''; });
+  ['card', 'nt', 'still'].forEach(k => { $(k).checked = params.get(k) === '1'; });
+
+  // Week 2 of 2027, all read: Friday (the last tick) or Saturday (the weekend card).
+  function draw() {
+    const ids = [];
+    for (let d = 1; d <= 5; d++) readingsFor(2027, 2, d).forEach(r => ids.push(r.id));
+    const progress = Object.fromEntries(ids.map(id => [id, { done: true, t: 1 }]));
+    const now = $('card').checked ? new Date(2027, 0, 16, 9) : new Date(2027, 0, 15, 9);
+    const settings = { showLinks: true, hideBehind: true, ntOnly: $('nt').checked };
+    // The card is already there when you press Play (its own arrival isn't what's being tried),
+    // but with ?at= it arrives as in the app, and the celebration follows it.
+    celebratedWeek = params.has('at') ? null : '2027-2';
+    $('sheet').replaceChildren(renderToday(now, progress, settings, { status: 'off', partners: [], requests: [] }), tabBar({ name: 'today' }, now));
+  }
+
+  // ?seed=3 makes the random choices repeatable: the same run every time.
+  function chance() {
+    if (!params.has('seed')) return Math.random;
+    let s = (Number(params.get('seed')) || 1) % 2147483647;
+    return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+  }
+
+  function play() {
+    let from;
+    if ($('card').checked) {
+      from = { kind: 'card', rect: document.querySelector('.caught-up').getBoundingClientRect() };
+    } else {
+      const ticks = document.querySelectorAll('main .readings .tick');
+      from = { kind: 'box', rect: ticks[ticks.length - 1].getBoundingClientRect() };
+    }
+    const played = celebrateWeek(2, { ntOnly: $('nt').checked, still: $('still').checked, burst: $('burst').value || null, slip: $('slip').value || null, from, random: chance() });
+    $('played').textContent = $('still').checked ? 'Reduce Motion: the slip, still'
+      : `Played: ${played.burst ? `${NAMES[played.burst]}, then ` : ''}${NAMES[played.slip]}`;
+  }
+
+  ['card', 'nt'].forEach(k => $(k).addEventListener('change', draw));
+  $('play').addEventListener('click', play);
+  draw();
+
+  // ?at=700 plays at once and holds still 700 ms in, to look at one moment of it. From the
+  // card, the time counts from the card's own arrival, and the celebration starts after it.
+  // From a box, the page is as it would be that long after the tick that set it off.
+  if (params.has('at')) {
+    const seek = (list, time) => list.forEach(a => {
+      a.pause();
+      a.currentTime = time;
+      if (time >= a.effect.getComputedTiming().endTime) a.finish(); // so what's over is cleared away, as it would be
+    });
+    const t = Number(params.get('at')) || 0;
+    const card = document.getAnimations(); // the page's own: the card's arrival, the ticks' refresh
+    seek(card, $('card').checked ? t : t + WD_TIME.afterTick);
+    document.fonts.ready.then(() => { // the page settles first, as it would have long before a real tick
+      const lag = $('card').checked ? WD_TIME.afterCard : 0;
+      if (t < lag) return;
+      play();
+      seek(document.getAnimations().filter(a => !card.includes(a)), t - lag);
+    });
+  }
+</script>
+</body>
+</html>
