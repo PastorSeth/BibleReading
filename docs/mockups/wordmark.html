@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockups: the Daily Together wordmark</title>
+<!-- The real Today screen (app.js + style.css), with only the wordmark restyled per option. -->
+<link rel="stylesheet" href="../../style.css">
+<!-- Mockup only: Vollkorn Bold Italic from Google Fonts for option C. If chosen, it gets self-hosted like the other fonts. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vollkorn:ital,wght@1,700&display=swap">
+<style>
+  body { background: #D6D7D1; margin: 0; padding: 14px; }
+  .board { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; max-width: 760px; margin: 0 auto; }
+  .frame { background: var(--paper); border: 2px solid var(--ink); height: 300px; overflow: hidden; }
+  .tag { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--pen); margin: 10px 20px 0; }
+  .how { font-size: 14px; color: var(--ink-2); margin: 3px 20px 0; min-height: 38px; }
+  .frame .screen header { padding-top: 6px; }
+
+  /* A: same face, but a name: bold "Daily", italic "Together", full ink, 18px */
+  .opt-a .bar .wordmark { font-size: 18px; color: var(--ink); font-weight: 700; letter-spacing: -.005em; }
+  .opt-a .bar .wordmark i { font-weight: 400; }
+
+  /* B: book serif "Daily" with the sans italic "Together" */
+  .opt-b .bar .wordmark { font-family: var(--display); font-size: 19px; font-weight: 700; color: var(--ink); }
+  .opt-b .bar .wordmark i { font-family: var(--face); font-weight: 400; font-size: 18px; margin-left: 1px; }
+
+  /* C: all Vollkorn, "Together" in Vollkorn Bold Italic */
+  .opt-c .bar .wordmark { font-family: var(--display); font-size: 19px; font-weight: 700; color: var(--ink); }
+  .opt-c .bar .wordmark i { font-family: 'Vollkorn', Georgia, serif; font-style: italic; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="board" id="board"></div>
+<script src="../../readings.js"></script>
+<script src="../../plan.js"></script>
+<script src="../../links.js"></script>
+<script src="../../store.js"></script>
+<script src="../../sync-config.js"></script>
+<script src="../../sync.js"></script>
+<script src="../../gospel.js"></script>
+<script src="../../app.js"></script>
+<script>
+  const now = new Date(2027, 0, 4, 9); // Monday, January 4: week 1, day 1
+  const options = [
+    ['', 'Now', 'Alegreya Sans, 15px, grey: reads like the "Week 1, day 3" line.'],
+    ['opt-a', 'A · Same face, made a name', 'Alegreya Sans 18px in full ink: "Daily" bold, "Together" in the real italic.'],
+    ['opt-b', 'B · Book serif + sans italic', '"Daily" in Vollkorn, the date and reading face; "Together" in the sans italic.'],
+    ['opt-c', 'C · All Vollkorn', '"Daily" in Vollkorn Bold, "Together" in Vollkorn Bold Italic (a new font file).'],
+  ];
+  const board = document.getElementById('board');
+  options.forEach(([cls, tag, how]) => {
+    const screen = renderToday(now, {}, { showLinks: true }, { status: 'off', partners: [], requests: [] }, {}, new Set());
+    board.append(h('div', { class: `frame ${cls}` }, h('p', { class: 'tag', text: tag }), h('p', { class: 'how', text: how }), screen));
+  });
+</script>
+</body>
+</html>
