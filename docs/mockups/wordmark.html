@@ -6,8 +6,8 @@
 <title>Mockups: the Daily Together wordmark</title>
 <!-- The real Today screen (app.js + style.css), with only the wordmark restyled per option. -->
 <link rel="stylesheet" href="../../style.css">
-<!-- Mockup only: Vollkorn Regular (option B2) and Bold Italic (option C) from Google Fonts. If chosen, it gets self-hosted like the other fonts. -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vollkorn:ital,wght@0,400;1,700&display=swap">
+<!-- Mockup only: Vollkorn Regular and Italic (options B2, C2) and Bold Italic (option C) from Google Fonts. If chosen, it gets self-hosted like the other fonts. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vollkorn:ital,wght@0,400;1,400;1,700&display=swap">
 <style>
   body { background: #D6D7D1; margin: 0; padding: 14px; }
   .board { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; max-width: 760px; margin: 0 auto; }
@@ -31,6 +31,10 @@
   /* C: all Vollkorn, "Together" in Vollkorn Bold Italic */
   .opt-c .bar .wordmark { font-family: var(--display); font-size: 19px; font-weight: 700; color: var(--ink); }
   .opt-c .bar .wordmark i { font-family: 'Vollkorn', Georgia, serif; font-style: italic; font-weight: 700; }
+
+  /* C2: C with no bold: Vollkorn Regular "Daily", Vollkorn Italic "Together" */
+  .opt-c2 .bar .wordmark { font-family: 'Vollkorn', Georgia, serif; font-size: 19px; font-weight: 400; color: var(--ink); }
+  .opt-c2 .bar .wordmark i { font-family: 'Vollkorn', Georgia, serif; font-style: italic; font-weight: 400; }
 </style>
 </head>
 <body>
@@ -51,6 +55,7 @@
     ['opt-b', 'B · Book serif + sans italic', '"Daily" in Vollkorn Bold; "Together" in the sans italic.'],
     ['opt-b2', 'B, no bold', '"Daily" in Vollkorn Regular (a new font file); "Together" in the sans italic.'],
     ['opt-c', 'C · All Vollkorn', '"Daily" in Vollkorn Bold, "Together" in Vollkorn Bold Italic (a new font file).'],
+    ['opt-c2', 'C, no bold', '"Daily" in Vollkorn Regular, "Together" in Vollkorn Italic (two new font files).'],
   ];
   const board = document.getElementById('board');
   options.forEach(([cls, tag, how]) => {
