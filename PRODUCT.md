@@ -48,7 +48,7 @@ The plan was made by someone who couldn't stick with other plans, and the app fo
 ## Capabilities and Constraints
 
 - Works fully with no account. Checkmarks are saved on the phone.
-- Optional account: sign in with Google or an email and password, then pick a unique username (the only thing partners see). Forgotten passwords reset by email. People from the Google Sheet days bring their old checkmarks over once with their old username and PIN.
+- Optional account: sign in with Google or an email and password, then pick a unique username (the only thing partners see). Forgotten passwords reset by email. Firebase started fresh (nothing copied from the old Google Sheet); checkmarks already on a phone come along when its owner signs in.
 - Five tabs, with Today in the middle: Extras, Week, Today, Plan, Account.
 - **Today:** the day's three readings to tick. With two or more partners, name tabs pick whose week sits beside yours. On weekends, this week's missed readings, grouped by reading, and a small "Great job! You're all caught up!" card once the week is done. An install prompt (an Android button, iPhone instructions).
 - **Catch up:** missed readings, newest week first.

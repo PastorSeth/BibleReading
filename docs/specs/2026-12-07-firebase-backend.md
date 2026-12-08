@@ -27,15 +27,15 @@ Seth wants to promote the app beyond family and friends. The Google Sheet (Apps 
 - **Security rules** (written by Claude, pasted by Seth): people can change only their own docs; a year of checkmarks is readable by its owner and by **mutual** partners only (each lists the other); usernames can't be stolen or changed for someone else.
 - **Google sign-in** uses a popup. `pastorseth.github.io` must be added to the project's authorized domains. Risk to check on Seth's phone: Google popups can be unreliable inside an *installed* iPhone web app. Email and password always works; if the popup misbehaves there, the fallback is opening sign-in in Safari.
 
-## Moving the current accounts
+## Starting fresh
 
-The Sheet's PINs are stored scrambled, so they can't be copied. Instead, after creating a new account and picking a username, a person taps **"Bring over my old checkmarks"** and enters their old username and PIN once. The app asks the old Apps Script for that account's checkmarks and merges them in (newest wins). Partners are added again by username. The Sheet and its script stay untouched as a read-only backup during the trial weeks.
+Seth decided (2026-12-07) not to copy anything from the Google Sheet: Firebase starts empty. Current users make a new account and re-add partners. The checkmarks already on each phone still come along, because signing in uploads them. A phone still holding a Sheet-era account shows a short note that accounts have moved. The Apps Script and its tests were removed from the repo (they stay in git history); the Sheet itself can be archived.
 
 ## Screens that change (Account tab)
 
 - Signed out: "Sign in" (email, password, Forgot password?), "Create an account" (email, password), and "Continue with Google". The disclaimer about PINs changes to fit passwords.
 - First sign-in: a "Pick a username" step (with a taken-name message).
-- Signed in: username and email shown, Change username, Bring over my old checkmarks (until used), partners and requests as now, Sign out.
+- Signed in: username and email shown, Change username, partners and requests as now, Sign out.
 
 ## Testing
 
@@ -48,7 +48,7 @@ The Sheet's PINs are stored scrambled, so they can't be copied. Instead, after c
 1. Seth creates the Firebase project (steps below) and pastes the `firebaseConfig`.
 2. Claude builds `cloud.js`, the new sync, the Account screens, the rules and the move-over step, with tests.
 3. Seth pastes the rules, tries it in the browser pane and on his phone.
-4. Push. Current users see the new sign-in and bring their checkmarks over. The Sheet stays as a backup.
+4. Push. Current users see the new sign-in and make a new account; the checkmarks on their phone come along.
 5. In a few weeks: buy the domain, point it at GitHub Pages, and add a one-time bridge so people without accounts keep their checkmarks on the new address.
 
 ## Seth's setup steps

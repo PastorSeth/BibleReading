@@ -202,36 +202,3 @@ test('sync: listeners only hear real changes', () => {
   setSyncState({ status: before.status, partners: before.partners, requests: before.requests });
   assertEqual(n, 0);
 });
-
-// The old Google Sheet, for "Bring over my old checkmarks".
-const reply = (obj, status = 200) => ({ ok: status < 400, status, text: async () => JSON.stringify(obj) });
-function oldSheet(sent) {
-  return async (url, opts) => {
-    const body = JSON.parse(opts.body);
-    sent.push(body.action);
-    if (body.action === 'signin') {
-      return body.pin === '1234' ? reply({ ok: true, username: 'SethOld', token: 'tok' }) : reply({ ok: false, error: 'bad_credentials' });
-    }
-    if (body.action === 'load') {
-      return reply({ ok: true, progress: { 'w01d1-nt': { done: true, t: 5 }, '2026-w10d1-ot': { done: true, t: 6 } }, partners: [{ username: 'Anna' }] });
-    }
-    return reply({ ok: true });
-  };
-}
-
-test('sync: bringing over the old Google Sheet checkmarks', () => withFakeCloud(async fake => {
-  const { uid } = await readyPhone(fake);
-  const sent = [];
-  setFetch(oldSheet(sent));
-  try {
-    assertEqual((await bringOver('SethOld', '9999')).error, 'old_bad_credentials');
-    assertEqual(broughtOver(uid), false);
-    const res = await bringOver(' SethOld ', '1234');
-    assertEqual([res.ok, res.count, res.partners], [true, 2, ['Anna']]);
-    assertEqual(Object.keys(fake.db.progress[uid]).sort(), ['2026-w10d1-ot', '2027-w01d1-nt'], 'old year-less ids land in 2027, and go up');
-    assertEqual(broughtOver(uid), true);
-    assertEqual(sent, ['signin', 'signin', 'load', 'signout']);
-  } finally {
-    setFetch(null);
-  }
-}));

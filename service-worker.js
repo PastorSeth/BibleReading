@@ -8,11 +8,11 @@
    keep showing the old version.
 
    Only this site's own files are cached. Requests to Firebase
-   (and the Firebase code on gstatic.com), the old Google Sheet and
-   Bible sites always go straight to the network.
+   (and the Firebase code on gstatic.com) and Bible sites always go
+   straight to the network.
    ============================================================ */
 
-const CACHE_NAME = 'bible-reading-2027-v66';
+const CACHE_NAME = 'bible-reading-2027-v67';
 
 const APP_SHELL = [
   './',

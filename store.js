@@ -15,7 +15,6 @@ const KEYS = {
   settings: 'br27.settings',
   partnerOrder: 'br27.partnerOrder', // { account: [partner, ...] }, lowercased
   dismissed: 'br27.dismissed',       // { account: [requester, ...] }, lowercased
-  broughtOver: 'br27.broughtOver',   // [uid, ...]: accounts that brought over their Google Sheet checkmarks
   weekDone: 'br27.weekDone',         // { weeks: ['2027-12', ...], last: 'check' }: see "Finished weeks" below
 };
 
@@ -135,30 +134,6 @@ function saveAccount(a) {
 function hadOldAccount() {
   const a = readJSON(KEYS.account, null);
   return isPlainObject(a) && typeof a.token === 'string' && !a.uid;
-}
-
-// Merge checkmarks from elsewhere (the old Google Sheet) into this phone, newest change
-// winning, and queue whatever changed to sync. Returns how many changed.
-function queueChanges(entries) {
-  const progress = getProgress(), pending = getPending();
-  let changed = 0;
-  Object.keys(entries || {}).forEach(id => {
-    const merged = mergeProgress({ x: progress[id] }, { x: entries[id] }).x;
-    if (merged !== progress[id]) { progress[id] = pending[id] = merged; changed++; }
-  });
-  replaceProgress(progress);
-  writeJSON(KEYS.pending, pending);
-  return changed;
-}
-
-function broughtOver(uid) {
-  const list = readJSON(KEYS.broughtOver, []);
-  return Array.isArray(list) && list.includes(uid);
-}
-
-function markBroughtOver(uid) {
-  const list = readJSON(KEYS.broughtOver, []);
-  writeJSON(KEYS.broughtOver, (Array.isArray(list) ? list : []).concat(uid));
 }
 
 function clearAccount() {

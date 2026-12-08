@@ -9,10 +9,6 @@
    Set it to null and the app works with no accounts at all: every
    checkmark just stays on each person's phone.
 
-   LEGACY_ENDPOINT is the old Google Sheet (Apps Script) from before
-   December 2026. It's only used for "Bring over my old checkmarks".
-   Set it to '' to hide that once everyone has moved.
-
    After changing this file, bump CACHE_NAME in service-worker.js.
    ============================================================ */
 
@@ -24,4 +20,3 @@ let FIREBASE_CONFIG = {
   messagingSenderId: '391694346343',
   appId: '1:391694346343:web:820cbc899f7b1bb4ec8cc2',
 };
-let LEGACY_ENDPOINT = 'https://script.google.com/macros/s/AKfycbxUH_et_Kbaz4ife73mPHAoTWw1EyJ05RDALMQJ6Ke8cKq_1QDBaQL9jIojeveF2a4Zmg/exec';

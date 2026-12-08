@@ -10,7 +10,6 @@
    someone has an account, or opens the Account tab.
    ============================================================ */
 
-let fetchImpl = null;
 let API_TIMEOUT_MS = 20000; // give up on a request after 20 seconds
 const SIGN_IN_TIMEOUT_MS = 180000; // the Google window waits for the person, not the network
 // loading: true while the cloud is being asked for partners (the Account page shows it).
@@ -20,10 +19,6 @@ let syncInFlight = null;
 let syncTimer = null;
 let cloudImpl = null;
 let cloudLoading = null;
-
-function setFetch(fn) {
-  fetchImpl = fn;
-}
 
 // Tests swap in a stand-in for cloud.js.
 function setCloud(fake) {
@@ -257,43 +252,4 @@ function addPartner(name) {
 
 function removePartner(name) {
   return partnerAction('removePartner', name);
-}
-
-/* ---------- Bringing over the old Google Sheet account ---------- */
-
-// The old Apps Script. Never rejects: anything other than a JSON reply counts as "network".
-async function legacyApi(action, fields) {
-  try {
-    const doFetch = fetchImpl || ((url, opts) => window.fetch(url, opts));
-    const controller = new AbortController();
-    const res = await withTimeout(doFetch(LEGACY_ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(Object.assign({ action }, fields)),
-      signal: controller.signal,
-    }), API_TIMEOUT_MS);
-    if (!res || typeof res.text !== 'function') { controller.abort(); return { ok: false, error: 'network' }; } // timed out
-    if (!res.ok) return { ok: false, error: 'network' };
-    const data = JSON.parse(await res.text());
-    return data && typeof data === 'object' ? data : { ok: false, error: 'network' };
-  } catch (err) {
-    return { ok: false, error: 'network' };
-  }
-}
-
-// Sign in to the old account once, copy its checkmarks onto this phone (newest wins),
-// sign that old session out, and sync them up to the new account.
-async function bringOver(username, pin) {
-  const account = readyAccount();
-  if (!account) return { ok: false, error: 'bad_token' };
-  if (!LEGACY_ENDPOINT) return { ok: false, error: 'network' };
-  const old = await legacyApi('signin', { username: String(username || '').trim(), pin: String(pin || '') });
-  if (!old.ok) return old.error === 'bad_credentials' ? { ok: false, error: 'old_bad_credentials' } : old;
-  const loaded = await legacyApi('load', { username: old.username, token: old.token });
-  if (!loaded.ok) return loaded;
-  legacyApi('signout', { username: old.username, token: old.token }); // tidy up; no need to wait
-  const count = queueChanges(withYears(loaded.progress || {}));
-  markBroughtOver(account.uid);
-  await syncNow();
-  return { ok: true, count, partners: (loaded.partners || []).map(p => p.username) };
 }

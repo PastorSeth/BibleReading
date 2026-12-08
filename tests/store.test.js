@@ -79,18 +79,6 @@ test('store: an account from the Google Sheet days is recognized, not used', () 
   assertEqual(hadOldAccount(), false);
 }));
 
-test('store: brought-over checkmarks merge in, newest wins, and queue to sync', () => withCleanStore(() => {
-  setDone('2027-w01d1-nt', true, 50);
-  clearPending(getPending());
-  const n = queueChanges({ '2027-w01d1-nt': { done: false, t: 10 }, '2027-w01d2-nt': { done: true, t: 20 }, '2027-w01d3-nt': { done: true, t: 30 } });
-  assertEqual(n, 2, 'the older change to Monday loses');
-  assertEqual(getProgress()['2027-w01d1-nt'], { done: true, t: 50 });
-  assertEqual(Object.keys(getPending()).sort(), ['2027-w01d2-nt', '2027-w01d3-nt']);
-  assertEqual(broughtOver('u1'), false);
-  markBroughtOver('u1');
-  assertEqual([broughtOver('u1'), broughtOver('u2')], [true, false]);
-}));
-
 test('store: older year-less checkmarks are kept as 2027', () => withCleanStore(() => {
   localStorage.setItem('br27.progress', '{"w01d1-nt":{"done":true,"t":5},"2027-w01d1-ot":{"done":true,"t":6}}');
   localStorage.setItem('br27.pending', '{"w01d2-pr":{"done":true,"t":7}}');

@@ -33,11 +33,8 @@ const ERROR_MESSAGES = {
   popup_closed: 'The Google window closed before signing in finished.',
   popup_blocked: 'Your browser blocked the Google window. Allow pop-ups for this site, or use email.',
   need_email: 'Type your email above first.',
-  old_bad_credentials: "That username and PIN don't match your old account.",
-  locked: 'Too many tries on your old account. Try again in 15 minutes.',
   username_taken: 'That username is taken.',
   invalid_username: 'Use 3–20 letters, numbers or _.',
-  invalid_pin: 'Use 4–8 digits.',
   no_such_user: 'No account with that username.',
   bad_request: "You can't add yourself.",
   bad_token: 'Please sign in again.',
@@ -673,12 +670,6 @@ function field(label, name, extra) {
   return h('label', { class: 'field' }, h('span', { text: label }), h('input', Object.assign({ name, autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false' }, extra)));
 }
 
-function pinField(label, name) {
-  return field(label, name, { type: 'password', inputmode: 'numeric', pattern: '[0-9]*', minlength: '4', maxlength: '8', required: true });
-}
-
-// A one-time line on the Account page after bringing over old checkmarks.
-let broughtOverNote = null;
 
 /* Buttons that wait on the server (sign in, partners, sign out) say what
    they're doing and show three small squares filling in turn until the
@@ -759,17 +750,6 @@ function signOutSection() {
     waitButton({ type: 'button', class: 'btn signout', text: 'Sign out' }, 'signout', 'Signing out'));
 }
 
-function bringOverSection(account) {
-  if (!LEGACY_ENDPOINT || broughtOver(account.uid)) return null;
-  return h('section', null, h('h2', { text: 'Bring over your old checkmarks' }),
-    h('p', { class: 'muted', text: 'Used this app before December 2026 with a username and PIN? Sign in to that old account once, and its checkmarks join this one.' }),
-    h('form', { class: 'bring-over' },
-      field('Old username', 'oldUsername', { required: true }),
-      pinField('Old PIN', 'oldPin'),
-      h('div', { class: 'actions' }, waitButton({ class: 'btn', type: 'submit', text: 'Bring them over' }, 'bringOver', 'Bringing over')),
-      h('p', { class: 'error', role: 'alert' })));
-}
-
 function accountSection(account, syncState, ordering = false) {
   if (account && !account.username) {
     return [
@@ -791,8 +771,6 @@ function accountSection(account, syncState, ordering = false) {
         h('p', null, 'Signed in as ', h('b', { text: account.username })),
         account.email ? h('p', { class: 'muted signed-in-as', text: account.email }) : null,
         h('details', { class: 'rename' }, h('summary', { text: 'Change username' }), usernameForm(account.username))),
-      broughtOverNote ? h('p', { class: 'notice', role: 'status', text: broughtOverNote }) : null,
-      ordering ? null : bringOverSection(account),
       h('section', null, h('h2', { text: 'Reading partners' }),
         h('p', { class: 'muted', text: ordering ? 'Partners show in this order across the app, on this phone.' : "You see each other's checkmarks once you've both added each other." }),
         syncState.loading && !ordering ? h('p', { class: 'loading', role: 'status' },
@@ -810,7 +788,7 @@ function accountSection(account, syncState, ordering = false) {
     syncState.status === 'signed-out-expired'
       ? h('p', { class: 'notice', text: 'You were signed out. Sign in again to keep syncing; your checkmarks on this phone are safe.' }) : null,
     hadOldAccount()
-      ? h('p', { class: 'notice moved-note', text: "Accounts have moved to a faster home. Sign in below with Google or an email to keep syncing. Your checkmarks on this phone come with you, and you can bring over your old account's after." }) : null,
+      ? h('p', { class: 'notice moved-note', text: "Accounts have moved to a faster home. Make a new account below with Google or an email to keep syncing. Your checkmarks on this phone come with you." }) : null,
     h('section', null, h('h2', { text: 'Optional account' }),
       h('p', { class: 'muted', text: "An account backs up your checkmarks and lets reading partners see them. You don't need one to use the plan." }),
       h('div', { class: 'actions google' }, waitButton({ type: 'button', class: 'btn google-signin', text: 'Continue with Google' }, 'google', 'Opening Google')),
@@ -1328,14 +1306,9 @@ async function handleSubmit(form) {
     if (is('signin')) return signIn(data.email, data.password);
     if (is('signup')) return signUp(data.email, data.password);
     if (is('username')) return chooseUsername(data.username);
-    if (is('bring-over')) return bringOver(data.oldUsername, data.oldPin);
     return addPartner(data.partner);
   });
   if (res.ok && is('add-partner') && getAccount()) forgetDismissed(getAccount().username, data.partner);
-  if (res.ok && is('bring-over')) {
-    const partners = res.partners && res.partners.length ? ` Your old partners were ${res.partners.join(', ')}: add them again below.` : '';
-    broughtOverNote = `Brought over ${plural(res.count, 'checkmark')}.${partners}`;
-  }
   if (res.ok) render();
   else showError(form, res);
 }
@@ -1405,7 +1378,7 @@ function boot() {
     if (dismiss && account) { dismissRequest(account.username, dismiss.dataset.dismiss); return render(); }
     if (e.target.closest('.undismiss') && account) { forgetDismissed(account.username); return render(); }
     const signout = e.target.closest('.signout');
-    if (signout) { broughtOverNote = null; return whileWaiting(signout, signOut).then(render); }
+    if (signout) return whileWaiting(signout, signOut).then(render);
     const google = e.target.closest('.google-signin');
     if (google) {
       return whileWaiting(google, signInWithGoogle).then(res => {

@@ -23,7 +23,6 @@ Weekends are left open for catching up or rest. Each year keeps its own checkmar
 - `gospel.js`: the words and the hand-drawn bridge for Extras → The Gospel (from the First Ten Days study, Day 5).
 - `week-done.js`: the small celebration for finishing a week (12 bursts from the tick box, then 13 tricks on a slip, picked at random). To try any pair, serve the folder as for the tests (below) and open `http://localhost:8790/docs/mockups/week-done.html`.
 - `fonts/`: Vollkorn and Alegreya Sans for the app, and Biró Script for the handwriting in the Gospel bridge (see `fonts/README.md`).
-- `sheet-setup/apps-script-code.gs`: the old Google Sheet script (accounts before December 2026), kept for bringing old checkmarks over.
 - `tests/` and `tools/run-tests.sh`: automated checks.
 - `docs/`: the design, the build plan and the mockups.
 
@@ -66,7 +65,7 @@ Reading partners only see each other once **both** have added each other's usern
 
 ### The old Google Sheet
 
-Before December 2026, accounts lived in a Google Sheet with an Apps Script (`sheet-setup/`). It's kept, read-only, so people can tap **Bring over my old checkmarks** on the Account tab and sign in to their old username and PIN once. When everyone has moved, set `LEGACY_ENDPOINT` to `''` in `sync-config.js` to hide that, and the Sheet can be archived.
+Before December 2026, accounts lived in a Google Sheet with an Apps Script. Firebase started fresh, so nothing was copied over: people make a new account, and the checkmarks already on their phone come with them when they sign in. The Sheet and its script aren't used any more and can be archived; the script is in this repo's history if it's ever needed.
 
 ## IMPORTANT: after changing any app file
 

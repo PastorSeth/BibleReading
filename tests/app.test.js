@@ -211,24 +211,12 @@ test('app: after signing in, the first step is picking a username', () => withCl
   assert(el.querySelector('button.signout'), 'can still sign out');
 })));
 
-test('app: signed in: username, email, changing the username, and bringing over old checkmarks', () => withCleanStore(() => withEndpoint('https://example.test/exec', '', () => {
-  const me = { uid: 'u1', email: 'seth@example.test', username: 'Seth' };
-  const el = renderAccount(SETTINGS, me, NO_SYNC);
+test('app: signed in: username, email, and changing the username', () => withCleanStore(() => withEndpoint('https://example.test/exec', '', () => {
+  const el = renderAccount(SETTINGS, { uid: 'u1', email: 'seth@example.test', username: 'Seth' }, NO_SYNC);
   assertIncludes(el.textContent, 'Signed in as Seth');
   assertIncludes(el.textContent, 'seth@example.test');
   assertEqual(el.querySelector('details.rename form.username input[name="username"]').value, 'Seth');
-  const bring = el.querySelector('form.bring-over');
-  assert(bring.querySelector('input[name="oldUsername"]') && bring.querySelector('input[name="oldPin"]'), 'old username and PIN');
-  markBroughtOver('u1');
-  assertEqual(renderAccount(SETTINGS, me, NO_SYNC).querySelector('form.bring-over'), null, 'gone once used');
-  const saved = LEGACY_ENDPOINT;
-  LEGACY_ENDPOINT = '';
-  try {
-    localStorage.removeItem('br27.broughtOver');
-    assertEqual(renderAccount(SETTINGS, me, NO_SYNC).querySelector('form.bring-over'), null, 'and when the old Sheet is retired');
-  } finally {
-    LEGACY_ENDPOINT = saved;
-  }
+  assertEqual(el.querySelectorAll('input[name="pin"], input[name="oldPin"]').length, 0, 'no PINs anywhere');
 })));
 
 test('app: signed-in account lists partners and requests', () => withEndpoint('https://example.test/exec', '', () => {
