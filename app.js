@@ -26,6 +26,10 @@ const ICONS = {
   next: ['0 0 24 24', '<path d="M9 5l7 7-7 7"/>'],
   up: ['0 0 24 24', '<path d="M5 15l7-7 7 7"/>'],
   down: ['0 0 24 24', '<path d="M5 9l7 7 7-7"/>'],
+  // Book introductions: the "Info Message Bubble Set" artwork, filled shapes (not lines like
+  // the rest). The outline bubble is the button; the solid one shows while it's pressed.
+  info: ['0 0 24 24', '<path fill-rule="evenodd" d="M5.57 20.91C5.68 20.91 5.79 20.94 5.89 21C7.69 22.23 9.81 22.88 12 22.88C13.47 22.88 14.9 22.6 16.24 22.03C17.53 21.48 18.7 20.7 19.7 19.69C20.7 18.7 21.48 17.53 22.03 16.23C22.59 14.9 22.88 13.47 22.88 12C22.88 10.53 22.59 9.1 22.03 7.76C21.48 6.47 20.7 5.31 19.7 4.3C18.7 3.31 17.53 2.52 16.24 1.97C14.9 1.41 13.47 1.12 12 1.12C10.53 1.12 9.1 1.41 7.77 1.97C6.47 2.52 5.3 3.31 4.3 4.3C3.3 5.31 2.52 6.47 1.97 7.76C1.41 9.1 1.12 10.53 1.12 12C1.12 14.19 1.77 16.31 3 18.11C3.1 18.27 3.12 18.46 3.05 18.63L1.55 22.45L5.37 20.95C5.43 20.92 5.5 20.91 5.57 20.91ZM12 24C9.68 24 7.44 23.34 5.51 22.09L1.83 23.54C1.43 23.7 0.99 23.61 0.69 23.31C0.4 23.01 0.3 22.57 0.46 22.17L1.91 18.49C0.66 16.56 0 14.32 0 12C0 10.38 0.32 8.81 0.94 7.33C1.55 5.9 2.41 4.62 3.51 3.51C4.62 2.41 5.9 1.55 7.33 0.94C8.81 0.32 10.38 0 12 0C13.62 0 15.19 0.32 16.67 0.94C18.1 1.55 19.38 2.41 20.49 3.51C21.59 4.62 22.45 5.9 23.06 7.33C23.68 8.81 24 10.38 24 12C24 13.62 23.68 15.19 23.06 16.67C22.45 18.1 21.59 19.38 20.49 20.49C19.38 21.59 18.1 22.45 16.67 23.06C15.19 23.68 13.62 24 12 24Z"/><path d="M10.72 6.93C10.72 5.99 11.47 5.23 12.41 5.23C13.35 5.23 14.11 5.99 14.11 6.93C14.11 7.87 13.35 8.63 12.41 8.63C11.47 8.63 10.72 7.87 10.72 6.93Z"/><path d="M14.93 17.44C14.62 17.88 13.76 18.77 11.74 18.77C10.09 18.77 9.42 17.59 9.62 16.39L10.48 11.26C10.54 10.86 10.24 10.5 9.84 10.5L9.52 10.5C9.24 10.5 9.02 10.28 9.02 10C9.02 9.86 9.07 9.73 9.16 9.65C9.25 9.55 9.38 9.5 9.52 9.5L12.92 9.5C13.58 9.5 14.08 10.1 13.96 10.76L12.82 16.66C12.75 17.04 13.04 17.38 13.42 17.38C13.68 17.38 13.89 17.33 14.06 17.26C14.24 17.19 14.37 17.1 14.46 17.02C14.58 16.92 14.76 16.92 14.87 17.02C15 17.12 15.02 17.3 14.93 17.44Z"/>'],
+  infoPressed: ['0 0 24 24', '<path fill-rule="evenodd" d="M12 24C9.68 24 7.44 23.34 5.51 22.09L1.83 23.54C1.43 23.7 0.99 23.61 0.69 23.31C0.4 23.01 0.3 22.57 0.46 22.17L1.91 18.49C0.66 16.56 0 14.32 0 12C0 10.38 0.32 8.81 0.94 7.33C1.55 5.9 2.41 4.62 3.51 3.51C4.62 2.41 5.9 1.55 7.33 0.94C8.81 0.32 10.38 0 12 0C13.62 0 15.19 0.32 16.67 0.94C18.1 1.55 19.38 2.41 20.49 3.51C21.59 4.62 22.45 5.9 23.06 7.33C23.68 8.81 24 10.38 24 12C24 13.62 23.68 15.19 23.06 16.67C22.45 18.1 21.59 19.38 20.49 20.49C19.38 21.59 18.1 22.45 16.67 23.06C15.19 23.68 13.62 24 12 24ZM10.72 6.93C10.72 5.99 11.47 5.23 12.41 5.23C13.35 5.23 14.11 5.99 14.11 6.93C14.11 7.87 13.35 8.63 12.41 8.63C11.47 8.63 10.72 7.87 10.72 6.93ZM14.93 17.44C14.62 17.88 13.76 18.77 11.74 18.77C10.09 18.77 9.42 17.59 9.62 16.39L10.48 11.26C10.54 10.86 10.24 10.5 9.84 10.5L9.52 10.5C9.24 10.5 9.02 10.28 9.02 10C9.02 9.86 9.07 9.73 9.16 9.65C9.25 9.55 9.38 9.5 9.52 9.5L12.92 9.5C13.58 9.5 14.08 10.1 13.96 10.76L12.82 16.66C12.75 17.04 13.04 17.38 13.42 17.38C13.68 17.38 13.89 17.33 14.06 17.26C14.24 17.19 14.37 17.1 14.46 17.02C14.58 16.92 14.76 16.92 14.87 17.02C15 17.12 15.02 17.3 14.93 17.44Z"/>'],
 };
 
 const ERROR_MESSAGES = {
@@ -54,6 +58,9 @@ let emailOpen = false; // signed out: "Use email instead" has opened the email f
 let celebratedWeek = null; // the week whose "all caught up" card has already arrived (so redraws don't replay it)
 let stayOnPage = new Set(); // weekend catch-up readings ticked here: they stay (so they can be unticked) until you leave
 let keptOnToday = {};   // Today's catch-up readings just ticked, by row (0 NT, 1 OT, 2 Psalm/Proverbs): they stay until "Keep catching up"
+let bookBack = null;    // the screen a book's introduction was opened from (its #/ address), for the back link
+const introCache = new Map(); // book slug → its introduction, or 'loading' / 'error'
+let deeperOpen = null;  // the book whose "Go deeper" part is open (folded shut again on leaving the page)
 
 /* ---------- Small DOM helpers ---------- */
 
@@ -124,7 +131,9 @@ function parseRoute(hash) {
   if (planYear) return { name: 'plan', year: Math.max(FIRST_YEAR, Number(planYear[1])) };
   const printYear = path.match(/^\/print\/(\d{4})$/);
   if (printYear) return { name: 'print', year: Math.max(FIRST_YEAR, Number(printYear[1])) };
-  if (['/plan', '/catchup', '/account', '/extras', '/print', '/about', '/gospel', '/hear', '/maps', '/requests'].includes(path)) return { name: path.slice(1) };
+  const book = path.match(/^\/books\/([a-z0-9-]+)$/);
+  if (book) return bookForSlug(book[1]) ? { name: 'book', book: book[1] } : { name: 'books' };
+  if (['/plan', '/catchup', '/account', '/extras', '/print', '/about', '/gospel', '/hear', '/maps', '/requests', '/books'].includes(path)) return { name: path.slice(1) };
   return { name: 'today' };
 }
 
@@ -196,13 +205,25 @@ function topBar(syncState) {
   return h('div', { class: 'bar' }, wordmark(), marker);
 }
 
+// The info button for a book's introduction (the setting "Turn on book introductions").
+// With a name it's the weekend heading's version: "Genesis" and the bubble.
+function bookInfo(book, withName = false) {
+  return h('a', { class: withName ? 'info named' : 'info', href: `#/books/${bookSlug(book)}`, 'aria-label': `About ${book}` },
+    withName ? h('span', { text: book }) : null, icon('info', 'info-line'), icon('infoPressed', 'info-solid'));
+}
+
+// New and Old Testament readings get the info button, once book introductions are on.
+const showsInfo = (item, settings) => !!(settings && settings.bookIntros) && (item.track === 'nt' || item.track === 'ot');
+
 // opts.when: which day an earlier reading is from ("Monday’s reading"), after the track name;
-// opts.label: a line in place of the track name; opts.more: something under the reference.
+// opts.label: a line in place of the track name; opts.more: something under the reference;
+// opts.noInfo: no info button (the weekend list has them on its headings instead).
 function readingRow(item, done, partners, settings, opts = {}) {
   const links = settings.showLinks
     ? readingLinks(item.ref, { bibleApp: !!settings.bibleApp, android: !!settings.android }).map(l =>
       h('a', { class: 'read-online', href: l.url, target: '_blank', rel: 'noopener', 'aria-label': `Read ${l.label} ${l.app ? `in the ${l.app}` : 'online'}` }, icon('link')))
     : [];
+  const book = !opts.noInfo && showsInfo(item, settings) ? bookOfRef(item.ref) : null;
   return h('li', { class: trackClass(item.track) },
     h('button', { class: 'tick', type: 'button', 'aria-pressed': String(done), 'aria-label': `Mark ${displayRef(item.ref)} read`, dataset: { id: item.id } },
       icon('check')),
@@ -210,7 +231,8 @@ function readingRow(item, done, partners, settings, opts = {}) {
       h('div', { class: 'ref', text: displayRef(item.ref) }),
       h('div', { class: 'track' }, h('span', { text: opts.label || (opts.when ? `${item.label} · ${opts.when}` : item.label) }), links),
       opts.more || null),
-    partnerTags(partners, item.id));
+    partnerTags(partners, item.id),
+    book ? bookInfo(book) : null);
 }
 
 function readingList(items, progress, partners, settings) {
@@ -251,9 +273,15 @@ function weekendCatchUp(day, progress, partners, settings, stay) {
     const items = [1, 2, 3, 4, 5].map(d => readingsFor(day.year, day.week, d)[slot])
       .filter(r => inTracks(r.id, tracksFor(settings)) && (!isDone(progress, r.id) || stay.has(r.id)));
     if (!items.length) return null;
-    return h('section', { class: 'catch-group' }, h('h3', { class: 'day-head', text: title }),
+    // Book introductions on: the heading carries one info button per book ("Genesis ⓘ Job ⓘ"),
+    // so a pile of the same book's chapters doesn't repeat the button on every row.
+    const books = showsInfo(items[0], settings) ? [...new Set(items.map(i => bookOfRef(i.ref)).filter(Boolean))] : [];
+    const head = books.length
+      ? h('h3', { class: 'day-head with-info' }, h('span', { text: title }), h('span', { class: 'books' }, books.map(b => bookInfo(b, true))))
+      : h('h3', { class: 'day-head', text: title });
+    return h('section', { class: 'catch-group' }, head,
       h('ul', { class: 'readings' }, items.map(item => {
-        const row = readingRow(item, isDone(progress, item.id), partners, settings, { label: dayOfReading(item) });
+        const row = readingRow(item, isDone(progress, item.id), partners, settings, { label: dayOfReading(item), noInfo: true });
         row.querySelector('.tick').dataset.stay = '';
         return row;
       })));
@@ -876,7 +904,9 @@ function renderAccount(settings, account, syncState, behind = 0, confirming = fa
           h('span', { text: 'Show links to read online' })),
         // Where those links go: Logos or Biblia (ref.ly), or else the YouVersion Bible App. Only with links on.
         settings.showLinks ? h('label', { class: 'check-field sub' }, h('input', { type: 'checkbox', name: 'bibleApp', checked: settings.bibleApp }),
-          h('span', { text: 'Open them in the YouVersion Bible App' })) : null),
+          h('span', { text: 'Open them in the YouVersion Bible App' })) : null,
+        h('label', { class: 'check-field' }, h('input', { type: 'checkbox', name: 'bookIntros', checked: settings.bookIntros }),
+          h('span', { text: 'Turn on book introductions (experimental)' }))),
       catchMeUpSection(behind, confirming),
       standalone ? null : h('p', { class: 'muted tip', text: 'Tip: add this app to your home screen. Your checkmarks are kept safest there.' })));
 }
@@ -952,7 +982,8 @@ function renderExtras(now) {
         extrasRow(`#/print/${year}`, 'Printable plan', 'The whole year on paper, with a box for every reading.'),
         extrasRow('#/hear', 'HEAR Method for Bible Study', 'A simple way to journal through a reading: Highlight, Explain, Apply, Respond.'),
         extrasRow('#/maps', 'MAPS Method for Bible Study', 'Meditate, Apply, Pray, Share: a guide for your time alone with God.'),
-        extrasRow('#/gospel', 'The Gospel', 'The good news of Jesus in four parts: God, Man, Jesus and our response.')),
+        extrasRow('#/gospel', 'The Gospel', 'The good news of Jesus in four parts: God, Man, Jesus and our response.'),
+        extrasRow('#/books', 'Book introductions', 'Background on all 66 books of the Bible: who wrote each one, when, and why.')),
       h('section', null, h('h2', { text: 'Share this app with a friend' }),
         h('p', { text: "Send a friend the link. Accounts are optional, and you can add each other as reading partners to see each other's progress." }),
         h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn primary share-app', text: 'Share the app' })),
@@ -1178,10 +1209,106 @@ function renderPrint(year, now, settings = {}) {
     h('main', { class: 'print-weeks' }, weeks));
 }
 
+/* ---------- Book introductions (Extras, and the info buttons) ----------
+   From the Tyndale Open Study Notes (CC BY-SA 4.0), one file per book in
+   intros/, fetched the first time a book is opened (the service worker
+   keeps it after that). Each page: four quick facts, the overview, then
+   the full introduction, and the credit the license asks for. */
+
+const TYNDALE_CREDIT = ['Adapted from Tyndale Open Study Notes. The original work by Tyndale House Publishers is available for free at ',
+  ['https://tyndaleopenresources.com', 'tyndaleopenresources.com'], '. Licensed under ',
+  ['https://creativecommons.org/licenses/by-sa/4.0/', 'CC BY-SA 4.0'],
+  '. Changes: reformatted for this app, with Bible references shown as plain text instead of links.'];
+
+function tyndaleCredit() {
+  return h('footer', { class: 'source' },
+    h('span', { class: 'source-label', text: 'Source' }),
+    h('p', null, TYNDALE_CREDIT.map(part => (typeof part === 'string' ? part
+      : h('a', { href: part[0], target: '_blank', rel: 'noopener', text: part[1] })))));
+}
+
+// A book page's text: plain strings, and ["b" | "i" | "sc" | "sup", text] for styled words.
+const introText = runs => runs.map(r => (typeof r === 'string' ? r
+  : r[0] === 'sc' ? h('span', { class: 'sc', text: r[1] }) : h(r[0], { text: r[1] })));
+
+function introBlock(block) {
+  if (block.p) return h('p', null, introText(block.p));
+  if (block.list) return h('ul', { class: 'about-list' }, block.list.map(item => h('li', null, introText(item))));
+  if (block.poem) return h('blockquote', { class: 'poem' }, block.poem.map(([line, indent]) => h('p', { class: indent ? 'indent' : null }, introText(line))));
+  if (block.quote) return h('blockquote', { class: 'verse' }, h('p', null, introText(block.quote)));
+  return null;
+}
+
+// Where a book page's back link goes: back to the reading it was opened from, else the list.
+function bookBackLink(hash) {
+  const route = parseRoute(hash || '');
+  const labels = { today: 'Today', week: 'Week', catchup: 'Catch up' };
+  return hash && labels[route.name] ? [hash, labels[route.name]] : ['#/books', 'Book introductions'];
+}
+
+function loadIntro(slug, fetchJSON = url => fetch(url).then(res => { if (!res.ok) throw new Error(res.status); return res.json(); })) {
+  if (introCache.has(slug) && introCache.get(slug) !== 'error') return;
+  introCache.set(slug, 'loading');
+  fetchJSON(`intros/${slug}.json`)
+    .then(data => introCache.set(slug, data), () => introCache.set(slug, 'error'))
+    .then(() => { const r = parseRoute(location.hash); if (r.name === 'book' && r.book === slug) render(); });
+}
+
+function renderBook(slug, intro, back = bookBackLink(null), open = deeperOpen === slug) {
+  const name = bookForSlug(slug);
+  const main = h('main', { class: 'extras about book' });
+  if (intro && typeof intro === 'object') {
+    // Two parts. The opening (the quick facts and the overview, in a card) is all you need
+    // before reading; a way back sits right under it. "Go deeper" is the rest of the
+    // introduction, folded shut until someone taps it open.
+    const backButton = cls => h('div', { class: `actions ${cls}` },
+      h('a', { class: 'btn', href: back[0], text: `Back to ${back[1] === 'Today' ? 'today' : back[1].toLowerCase()}` }));
+    append(main,
+      h('section', { class: 'essentials' },
+        h('dl', { class: 'facts' }, intro.facts.map(([label, text]) => h('div', null, h('dt', { text: label }), h('dd', null, introText(text))))),
+        h('p', { class: 'overview' }, introText(intro.overview))),
+      backButton('stop-here'),
+      h('section', { class: `deeper${open ? ' open' : ''}` },
+        h('h2', null, h('button', { type: 'button', class: 'go-deeper', 'aria-expanded': String(open), 'aria-controls': 'deeper-text', dataset: { book: slug } },
+          h('span', { class: 'deeper-title', text: 'Go deeper' }),
+          h('span', { class: 'deeper-note', text: 'Extra background info, for anyone looking for all the details and context.' }),
+          icon(open ? 'up' : 'down'))),
+        open ? h('div', { id: 'deeper-text' }, intro.sections.map(s => h('section', null, s.h ? h('h3', { text: s.h }) : null, s.blocks.map(introBlock)))) : null),
+      open ? backButton('book-done') : null,
+      tyndaleCredit());
+  } else if (intro === 'error') {
+    append(main, h('p', { class: 'muted intro', text: 'This introduction didn’t load. Check your connection, then try again.' }),
+      h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn retry-intro', dataset: { book: slug }, text: 'Try again' })));
+  } else {
+    append(main, h('p', { class: 'loading', role: 'status' }, 'Loading the introduction', waitMark()));
+  }
+  return h('div', { class: 'screen' },
+    h('header', null, h('div', { class: 'bar' }, backLink(back[0], back[1])),
+      h('h1', { text: intro && typeof intro === 'object' ? intro.title : name }),
+      h('p', { class: 'seq', text: intro && typeof intro === 'object' && intro.title !== name ? `About ${name}` : 'About the book' })),
+    main);
+}
+
+function renderBooks(settings = {}) {
+  const list = books => h('ul', { class: 'book-list' }, books.map(b => h('li', null, h('a', { href: `#/books/${bookSlug(b)}`, text: b }))));
+  return h('div', { class: 'screen' },
+    h('header', null, h('div', { class: 'bar' }, backLink()), h('h1', { text: 'Book introductions' })),
+    h('main', { class: 'extras about books' },
+      h('p', { text: 'Background on each book of the Bible: who wrote it, when, and what it’s about. Read one before you start a book, or any time you want the bigger picture.' }),
+      settings.bookIntros ? null : h('p', { class: 'muted' }, 'Tip: turn on book introductions in ', h('a', { href: '#/account', text: 'Account' }),
+        ' to get an info button beside each day’s New and Old Testament readings.'),
+      h('h2', { text: 'Old Testament' }), list(BOOKS.slice(0, OT_BOOK_COUNT)),
+      h('h2', { text: 'New Testament' }), list(BOOKS.slice(OT_BOOK_COUNT)),
+      tyndaleCredit()));
+}
+
 function tabBar(route, now) {
   const tabs = [['extras', '#/extras', 'Extras'], ['week', `#/week/${currentYear(now)}/${currentWeek(now)}`, 'Week'],
     ['today', '#/', 'Today'], ['plan', '#/plan', 'Plan'], ['account', '#/account', 'Account']];
-  const active = { catchup: 'today', print: 'extras', about: 'extras', gospel: 'extras', hear: 'extras', maps: 'extras', requests: 'account' }[route.name] || route.name;
+  // A book's introduction belongs to where it was opened from: Today's info button keeps Today lit.
+  const bookFrom = { today: 'today', catchup: 'today', week: 'week' }[parseRoute(bookBackLink(bookBack)[0]).name] || 'extras';
+  const active = { catchup: 'today', print: 'extras', about: 'extras', gospel: 'extras', hear: 'extras', maps: 'extras', books: 'extras',
+    book: bookFrom, requests: 'account' }[route.name] || route.name;
   return h('nav', { class: 'tabs', 'aria-label': 'Sections' }, tabs.map(([name, href, label]) =>
     h('a', { href, class: name === active ? 'on' : null, 'aria-current': name === active ? 'page' : null }, icon(name), label)));
 }
@@ -1254,6 +1381,11 @@ function render() {
     gospel: () => renderGospel(),
     hear: () => renderHear(),
     maps: () => renderMaps(),
+    books: () => renderBooks(settings),
+    book: () => {
+      if (!introCache.has(route.book)) loadIntro(route.book); // after an error, "Try again" loads it again
+      return renderBook(route.book, introCache.get(route.book), bookBackLink(bookBack));
+    },
   };
   const focusedId = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.id : null;
   const previewing = /[?&]date=/.test(location.search);
@@ -1424,6 +1556,15 @@ function boot() {
     const share = e.target.closest('.share-app');
     if (share) return shareApp(share);
     if (e.target.closest('.print-now')) return window.print();
+    const deeper = e.target.closest('.go-deeper');
+    if (deeper) {
+      deeperOpen = deeperOpen === deeper.dataset.book ? null : deeper.dataset.book;
+      render();
+      const again = document.querySelector('.go-deeper');
+      return again && again.focus();
+    }
+    const retry = e.target.closest('.retry-intro');
+    if (retry) { loadIntro(retry.dataset.book); return render(); }
     if (e.target.closest('.catch-me-up')) { confirmingCatchUp = true; return render(); }
     if (e.target.closest('.catch-me-up-no')) { confirmingCatchUp = false; return render(); }
     if (e.target.closest('.catch-me-up-yes')) { confirmingCatchUp = false; catchMeUp(appNow(location.search), tracksFor(getSettings())); return render(); }
@@ -1436,7 +1577,7 @@ function boot() {
     return undefined;
   });
   app.addEventListener('change', e => {
-    if (['showLinks', 'bibleApp', 'hideBehind', 'ntOnly'].includes(e.target.name)) saveSettings({ [e.target.name]: e.target.checked });
+    if (['showLinks', 'bibleApp', 'hideBehind', 'ntOnly', 'bookIntros'].includes(e.target.name)) saveSettings({ [e.target.name]: e.target.checked });
     else return;
     render();
   });
@@ -1445,7 +1586,11 @@ function boot() {
     handleSubmit(e.target, e.submitter);
   });
 
-  window.addEventListener('hashchange', () => {
+  window.addEventListener('hashchange', e => {
+    // Opening a book's introduction: remember where from, for its back link.
+    const oldHash = e.oldURL ? new URL(e.oldURL).hash : '';
+    if (parseRoute(location.hash).name === 'book' && parseRoute(oldHash).name !== 'book') bookBack = oldHash || '#/';
+    deeperOpen = null;
     confirmingCatchUp = false;
     reordering = false;
     keptOnToday = {};

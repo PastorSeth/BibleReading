@@ -18,7 +18,7 @@ const KEYS = {
   weekDone: 'br27.weekDone',         // { weeks: ['2027-12', ...], last: 'check' }: see "Finished weeks" below
 };
 
-const DEFAULT_SETTINGS = { showLinks: true, bibleApp: false, hideBehind: true, ntOnly: false };
+const DEFAULT_SETTINGS = { showLinks: true, bibleApp: false, hideBehind: true, ntOnly: false, bookIntros: false };
 
 function readJSON(key, fallback) {
   try {

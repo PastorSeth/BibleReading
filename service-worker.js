@@ -7,12 +7,13 @@
    CACHE_NAME below. Otherwise phones that already have the app
    keep showing the old version.
 
-   Only this site's own files are cached. Requests to Firebase
+   Only this site's own files are cached (book introductions in
+   intros/ are kept the first time each one is opened). Requests to Firebase
    (and the Firebase code on gstatic.com) and Bible sites always go
    straight to the network.
    ============================================================ */
 
-const CACHE_NAME = 'bible-reading-2027-v74';
+const CACHE_NAME = 'bible-reading-2027-v75';
 
 const APP_SHELL = [
   './',
@@ -27,6 +28,7 @@ const APP_SHELL = [
   'cloud.js',
   'gospel.js',
   'week-done.js',
+  'books.js',
   'app.js',
   'manifest.json',
   'icons/icon-192.png',

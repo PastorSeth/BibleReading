@@ -442,11 +442,11 @@ test('app: tab bar is Extras, Week, Today, Plan, Account', () => {
   assertEqual(tabBar({ name: 'about' }, new Date(2027, 0, 6)).querySelector('a.on').textContent, 'Extras');
 });
 
-test('app: extras is a menu: About and the printable plan first, then HEAR, MAPS and the Gospel', () => {
+test('app: extras is a menu: About and the printable plan first, then HEAR, MAPS, the Gospel and book introductions', () => {
   const el = renderExtras(new Date(2027, 0, 6));
   const rows = [...el.querySelectorAll('a.extras-row')];
-  assertEqual(rows.map(a => a.querySelector('.row-title').textContent), ['About this reading plan', 'Printable plan', 'HEAR Method for Bible Study', 'MAPS Method for Bible Study', 'The Gospel']);
-  assertEqual(rows.map(a => a.getAttribute('href')), ['#/about', '#/print/2027', '#/hear', '#/maps', '#/gospel']);
+  assertEqual(rows.map(a => a.querySelector('.row-title').textContent), ['About this reading plan', 'Printable plan', 'HEAR Method for Bible Study', 'MAPS Method for Bible Study', 'The Gospel', 'Book introductions']);
+  assertEqual(rows.map(a => a.getAttribute('href')), ['#/about', '#/print/2027', '#/hear', '#/maps', '#/gospel', '#/books']);
   assert(!el.textContent.includes('Replicate'), 'the about text lives on its own page now');
   assertEqual(el.querySelector('main h2').textContent, 'Share this app with a friend');
   assert(el.querySelector('button.share-app'), 'share button stays on Extras');
@@ -1074,4 +1074,159 @@ test('app: the app is Daily Together Bible App, or Daily Together for short (Dai
   const box = h('section', null, h('button'), h('p', { class: 'share-note' }));
   await shareApp(box.querySelector('button'), { share: async d => { shared = d; } }, { origin: 'https://example.test', pathname: '/' });
   assertEqual(shared.title, APP_NAME);
+});
+
+/* ---------- Book introductions ---------- */
+
+const INTROS = { showLinks: true, bookIntros: true };
+const SAMPLE_INTRO = {
+  name: 'Luke', title: 'The Gospel of Luke',
+  facts: [['Purpose', ['To write a reliable account']], ['Author', ['Luke, a physician']]],
+  overview: ['Luke describes the coming of Jesus as ', ['i', 'good news'], '.'],
+  sections: [
+    { h: 'Setting', blocks: [{ p: ['The ', ['sc', 'Lord'], ' sent him (AD 30).'] }, { list: [['one'], ['two']] }] },
+    { h: 'Poetry', blocks: [{ poem: [[['First line,'], 0], [['second line.'], 1]] }, { quote: ['A quoted line.'] }] },
+  ],
+};
+
+test('books: the 66 books and the book of a reading', () => {
+  assertEqual(BOOKS.length, 66);
+  assertEqual([BOOKS[0], BOOKS[OT_BOOK_COUNT - 1], BOOKS[OT_BOOK_COUNT], BOOKS[65]], ['Genesis', 'Malachi', 'Matthew', 'Revelation']);
+  assertEqual(bookOfRef('Luke 6'), 'Luke');
+  assertEqual(bookOfRef('1 Samuel 24–25:1'), '1 Samuel');
+  assertEqual(bookOfRef('Genesis 25:19-34'), 'Genesis');
+  assertEqual(bookOfRef('Psalm 119:1-24'), 'Psalms');
+  assertEqual(bookOfRef('Philemon'), 'Philemon');
+  assertEqual(bookOfRef('Nope 3'), null);
+  assertEqual(bookSlug('Song of Songs'), 'song-of-songs');
+  assertEqual(bookForSlug('1-thessalonians'), '1 Thessalonians');
+  const plan = [...NT_READINGS, ...OT_READINGS, ...PSALM_READINGS, ...PROVERBS_READINGS];
+  assertEqual(plan.filter(r => !bookOfRef(r)), [], 'every reading in the plan is from a known book');
+});
+
+test('books: routes for the list and a book', () => {
+  assertEqual(parseRoute('#/books'), { name: 'books' });
+  assertEqual(parseRoute('#/books/1-samuel'), { name: 'book', book: '1-samuel' });
+  assertEqual(parseRoute('#/books/narnia'), { name: 'books' }, 'an unknown book goes to the list');
+  assertEqual(tabBar({ name: 'books' }, new Date(2027, 0, 6)).querySelector('a.on').textContent, 'Extras');
+});
+
+test('books: the info button is off until the setting is on', () => {
+  const off = renderToday(new Date(2027, 0, 11, 8), {}, SETTINGS, NO_SYNC);
+  assertEqual(off.querySelectorAll('.info').length, 0);
+  const on = renderToday(new Date(2027, 0, 11, 8), {}, INTROS, NO_SYNC);
+  const info = [...on.querySelectorAll('.readings li')].map(li => li.querySelector('a.info'));
+  assertEqual(info.map(a => a && a.getAttribute('href')), ['#/books/luke', '#/books/genesis', null], 'New and Old Testament only, not the Psalm');
+  assertEqual(info[0].getAttribute('aria-label'), 'About Luke');
+  assertEqual(info[0].querySelectorAll('svg').length, 2, 'the outline bubble, and the solid one for pressed');
+});
+
+test('books: on the weekend the info buttons move to the headings, one per book', () => {
+  const sat = renderToday(new Date(2027, 0, 16, 9), {}, INTROS, NO_SYNC);
+  const groups = [...sat.querySelectorAll('.catch-group')];
+  assertEqual(groups.map(g => [...g.querySelectorAll('.day-head a.info')].map(a => a.textContent)),
+    [['Luke'], ['Genesis', 'Job'], []], 'week 2: the Old Testament goes from Genesis to Job; the Psalms get none');
+  assertEqual(groups[1].querySelector('.day-head a.info').getAttribute('href'), '#/books/genesis');
+  assertEqual(sat.querySelectorAll('.catch-group li .info').length, 0, 'no buttons on the rows themselves');
+  assertEqual(groups[0].querySelector('.day-head span').textContent, 'New Testament');
+  const plain = renderToday(new Date(2027, 0, 16, 9), {}, SETTINGS, NO_SYNC);
+  assertEqual(plain.querySelector('.catch-group .day-head').textContent, 'New Testament', 'setting off: the heading is as before');
+});
+
+test('books: the setting is on the Account page, and Extras lists all 66', () => {
+  const box = renderAccount(SETTINGS, null, NO_SYNC).querySelector('input[name="bookIntros"]');
+  assert(box && !box.checked, 'off at first');
+  assertEqual(box.closest('label').textContent, 'Turn on book introductions (experimental)');
+  const list = renderBooks({});
+  assertEqual(list.querySelector('h1').textContent, 'Book introductions');
+  const links = [...list.querySelectorAll('.book-list a')];
+  assertEqual(links.length, 66);
+  assertEqual([links[0].textContent, links[0].getAttribute('href'), links[21].getAttribute('href')], ['Genesis', '#/books/genesis', '#/books/song-of-songs']);
+  assertEqual([...list.querySelectorAll('main h2')].map(x => x.textContent), ['Old Testament', 'New Testament']);
+  assertIncludes(list.textContent, 'Tip: turn on book introductions');
+  assert(!renderBooks(INTROS).textContent.includes('Tip:'), 'no tip once it is on');
+  assertIncludes(list.querySelector('.source').textContent, 'Tyndale Open Study Notes');
+});
+
+test('books: a book page, with Go deeper open', () => {
+  const el = renderBook('luke', SAMPLE_INTRO, ['#/', 'Today'], true);
+  assertEqual(el.querySelector('h1').textContent, 'The Gospel of Luke');
+  assertEqual(el.querySelector('.seq').textContent, 'About Luke');
+  assertEqual([...el.querySelectorAll('.facts dt')].map(x => x.textContent), ['Purpose', 'Author']);
+  assertEqual(el.querySelector('.overview i').textContent, 'good news');
+  assert(el.querySelector('.essentials .facts') && el.querySelector('.essentials .overview'), 'the opening: facts and overview, together in one card');
+  assertEqual(el.querySelector('.stop-here a').getAttribute('href'), '#/', 'a way back right under the opening');
+  assertEqual(el.querySelector('main h2 .deeper-title').textContent, 'Go deeper');
+  assertEqual(el.querySelector('.go-deeper').getAttribute('aria-expanded'), 'true');
+  assertEqual([...el.querySelectorAll('.deeper h3')].map(x => x.textContent), ['Setting', 'Poetry'], 'the full introduction sits under Go deeper');
+  assertEqual(el.querySelector('.sc').textContent, 'Lord');
+  assertEqual(el.querySelectorAll('.about-list li').length, 2);
+  assertEqual(el.querySelector('.poem .indent').textContent, 'second line.');
+  assertEqual(el.querySelector('.deeper .deeper-note').textContent, 'Extra background info, for anyone looking for all the details and context.');
+  assert(!/minute/.test(el.textContent), 'no reading-time estimate');
+  assertEqual(el.querySelector('.bar .back').getAttribute('href'), '#/');
+  assertEqual(el.querySelector('.book-done a').textContent, 'Back to today');
+  const credit = el.querySelector('.source').textContent;
+  ['Adapted from Tyndale Open Study Notes', 'Tyndale House Publishers', 'tyndaleopenresources.com', 'CC BY-SA 4.0', 'Changes:'].forEach(t => assertIncludes(credit, t));
+});
+
+test('books: Go deeper is folded shut at first', () => {
+  const el = renderBook('luke', SAMPLE_INTRO, ['#/', 'Today'], false);
+  const toggle = el.querySelector('button.go-deeper');
+  assertEqual([toggle.getAttribute('aria-expanded'), toggle.dataset.book], ['false', 'luke']);
+  assertIncludes(toggle.textContent, 'Extra background info');
+  assertEqual(el.querySelectorAll('.deeper h3').length, 0, 'the full introduction stays folded away');
+  assertEqual(el.querySelector('.book-done'), null, 'one way back, right under the opening');
+  assert(el.querySelector('.stop-here a') && el.querySelector('.source'), 'the back button and the credit still show');
+  deeperOpen = null;
+  assertEqual(renderBook('luke', SAMPLE_INTRO).querySelector('.go-deeper').getAttribute('aria-expanded'), 'false', 'shut unless opened');
+  deeperOpen = 'luke';
+  assertEqual(renderBook('luke', SAMPLE_INTRO).querySelector('.go-deeper').getAttribute('aria-expanded'), 'true', 'stays open across redraws');
+  assertEqual(renderBook('mark', SAMPLE_INTRO).querySelector('.go-deeper').getAttribute('aria-expanded'), 'false', 'only for that book');
+  deeperOpen = null;
+});
+
+test('books: loading, and a book that did not load', () => {
+  const loading = renderBook('luke', 'loading');
+  assertEqual(loading.querySelector('h1').textContent, 'Luke');
+  assert(loading.querySelector('.loading'), 'shows it is loading');
+  const failed = renderBook('luke', 'error');
+  assertIncludes(failed.textContent, 'didn’t load');
+  assertEqual(failed.querySelector('.retry-intro').dataset.book, 'luke');
+});
+
+test('books: the back link goes where the book was opened from', () => {
+  assertEqual(bookBackLink('#/'), ['#/', 'Today']);
+  assertEqual(bookBackLink('#/week/2027/2'), ['#/week/2027/2', 'Week']);
+  assertEqual(bookBackLink('#/books'), ['#/books', 'Book introductions']);
+  assertEqual(bookBackLink(null), ['#/books', 'Book introductions'], 'opened straight from a link');
+  const fromList = renderBook('luke', SAMPLE_INTRO, bookBackLink('#/books'), true);
+  assertEqual(fromList.querySelector('.book-done a').textContent, 'Back to book introductions');
+});
+
+test('books: loadIntro fetches once and keeps it', async () => {
+  introCache.clear();
+  const asked = [];
+  let finish;
+  loadIntro('luke', url => { asked.push(url); return new Promise(res => { finish = res; }); });
+  assertEqual(introCache.get('luke'), 'loading');
+  loadIntro('luke', url => { asked.push(url); return Promise.resolve({}); });
+  finish(SAMPLE_INTRO);
+  await new Promise(r => setTimeout(r, 0));
+  assertEqual(asked, ['intros/luke.json'], 'asked for once');
+  assertEqual(introCache.get('luke').title, 'The Gospel of Luke');
+  loadIntro('mark', () => Promise.reject(new Error('offline')));
+  await new Promise(r => setTimeout(r, 0));
+  assertEqual(introCache.get('mark'), 'error');
+  introCache.clear();
+});
+
+test('books: every book has an introduction file', async () => {
+  for (const b of BOOKS) {
+    const res = await fetch(`../intros/${bookSlug(b)}.json`);
+    assertEqual(res.status, 200, b);
+    const intro = await res.json();
+    assertEqual(intro.name, b);
+    assert(intro.facts.length === 4 && intro.overview.length && intro.sections.length, `${b} has facts, an overview and sections`);
+  }
 });

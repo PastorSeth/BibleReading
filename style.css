@@ -287,6 +287,49 @@ a.btn { display: inline-block; text-decoration: none; }
 .back { display: inline-flex; align-items: center; gap: 2px; text-decoration: none; color: var(--ink); font-size: 16px; padding: 6px 6px 6px 0; }
 .back svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
 
+/* ---------- Book introductions ---------- */
+/* The info button: a filled speech bubble (the one icon drawn in shapes, not lines),
+   solid while pressed. Its 44px tap area reaches into the row's padding. */
+.info { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -8px -10px -8px -6px; color: var(--ink-2); }
+.info svg { width: 22px; height: 22px; fill: currentColor; }
+.info .info-solid, .info:active .info-line { display: none; }
+.info:active .info-solid { display: block; }
+.info:active { color: var(--ink); }
+/* The weekend's track headings: "Genesis ⓘ Job ⓘ" on the right. */
+.day-head.with-info { display: flex; align-items: center; gap: 8px; }
+.day-head .books { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 6px; }
+.info.named { display: inline-flex; align-items: center; gap: 5px; width: auto; height: auto; min-height: 44px; margin: -11px -4px -11px 0; padding: 0 4px; font-size: 15px; text-decoration: none; }
+/* The book page, in two parts. The opening is a card (the caught-up card's 2px ink on
+   Field): the quick facts and the overview, all you need, with the way back right under
+   it. Then, well apart and under its own rule, "Go deeper": folded shut to one row with
+   a chevron, and opened in place to the full introduction, a size quieter. */
+.book .essentials { margin-top: 18px; padding: 2px 16px 16px; border: 2px solid var(--ink); background: var(--field); }
+.book .facts div { padding: 10px 0 11px; border-bottom: 1px solid var(--rule); }
+.book .facts dt { font-size: 15px; color: var(--ink-2); }
+.book .facts dd { margin: 2px 0 0; font-size: 17px; line-height: 1.4; }
+.book .essentials .overview { font-size: 19px; line-height: 1.5; margin: 14px 0 0; }
+.book .stop-here { margin-top: 16px; }
+.book .deeper { margin-top: 80px; border-top: 2px solid var(--ink); }
+.book .deeper > h2 { margin: 0; }
+.go-deeper { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; width: 100%; padding: 16px 0 18px; background: none; border: 0; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.go-deeper .deeper-title { font-family: var(--display); font-size: 26px; font-weight: 700; line-height: 1.15; }
+.go-deeper .deeper-note { grid-column: 1; margin-top: 4px; font-family: var(--face); font-size: 16px; font-weight: 400; line-height: 1.4; color: var(--ink-2); }
+.go-deeper svg { grid-column: 2; grid-row: 1 / span 2; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; }
+.book .deeper h3 { margin: 28px 0 6px; font-family: var(--display); font-size: 18px; }
+#deeper-text > section:first-child h3 { margin-top: 8px; }
+.book .deeper p, .book .deeper .about-list li { font-size: 16px; line-height: 1.55; }
+.sc { font-variant: small-caps; }
+.book blockquote { margin: 12px 0 14px 16px; }
+.book blockquote p { margin: 0; }
+.book .poem .indent { padding-left: 1.5em; }
+.book .verse { border-left: 0; padding: 0; font-style: italic; }
+.book-done { margin-top: 28px; }
+/* The list of all 66, in Bible order down two columns. */
+.book-list { list-style: none; padding: 0; margin-top: 8px; columns: 2; column-gap: 24px; border-top: 2px solid var(--ink); }
+.book-list li { break-inside: avoid; border-bottom: 1px solid var(--rule); }
+.book-list a { display: block; padding: 11px 0; font-size: 17px; text-decoration: none; }
+.books h2 { margin-top: 26px; }
+
 /* ---------- Printable plan ---------- */
 .print-week { break-inside: avoid; page-break-inside: avoid; border-top: 2px solid var(--ink); margin-top: 18px; padding-top: 6px; }
 .print-week h2 { margin: 0 0 6px; font-size: 17px; }

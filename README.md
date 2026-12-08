@@ -21,6 +21,7 @@ Weekends are left open for catching up or rest. Each year keeps its own checkmar
 - `app.js`, `index.html`, `style.css`: the screens and the look.
 - `manifest.json`, `service-worker.js`, `icons/`: what makes it installable and work offline.
 - `gospel.js`: the words and the hand-drawn bridge for Extras → The Gospel (from the First Ten Days study, Day 5).
+- `books.js` and `intros/`: **book introductions** (Extras → Book introductions, and the info buttons on readings with "Turn on book introductions" on in settings). `intros/` holds one file per book of the Bible, from the [Tyndale Open Study Notes](https://tyndaleopenresources.com) (CC BY-SA 4.0, Tyndale House Publishers; the credit and the changes we made are at the foot of every book page). To rebuild them from a fresh download: `node tools/build-intros.js "<the folder with BookIntros.xml>"`. The app fetches a book's file the first time it's opened, and the phone keeps it after that. The info button's speech-bubble artwork is the "Info Message Bubble Set" (Callum Smith).
 - `week-done.js`: the small celebration for finishing a week (12 bursts from the tick box, then 13 tricks on a slip, picked at random). To try any pair, serve the folder as for the tests (below) and open `http://localhost:8790/docs/mockups/week-done.html`.
 - `fonts/`: Vollkorn and Alegreya Sans for the app, and Biró Script for the handwriting in the Gospel bridge (see `fonts/README.md`).
 - `tests/` and `tools/run-tests.sh`: automated checks.
