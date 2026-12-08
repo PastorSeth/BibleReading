@@ -1,6 +1,8 @@
 // sync.js against tests/fake-cloud.js (a stand-in for Firebase with the same rules).
 
 const tick = (id, done, t) => ({ [id]: { done, t } });
+// A reading in the plan year a refresh fetches today (refreshes fetch only the current year).
+const nowId = (rest = 'w01d1-nt') => `${planYearFor(new Date())}-${rest}`;
 
 // An account on this phone that's ready to sync.
 async function readyPhone(fake, username = 'Seth') {
@@ -111,10 +113,10 @@ test('sync: a full sync brings partners and who added you', () => withFakeCloud(
   fake.db.users[uid] = { partners: [anna, mark] };
   fake.db.users[anna] = { partners: [uid] };
   fake.db.users[jo] = { partners: [uid] };
-  fake.db.progress[anna] = tick('2027-w01d1-nt', true, 5);
+  fake.db.progress[anna] = tick(nowId(), true, 5);
   const state = await syncNow();
   assertEqual(state.partners, [
-    { username: 'Anna', status: 'mutual', progress: tick('2027-w01d1-nt', true, 5) },
+    { username: 'Anna', status: 'mutual', progress: tick(nowId(), true, 5) },
     { username: 'Mark', status: 'waiting' },
   ]);
   assertEqual(state.requests, ['Jo']);
@@ -193,6 +195,75 @@ test('sync: adding and removing partners', () => withFakeCloud(async fake => {
   assertEqual(getSyncState().partners.map(p => p.status), ['waiting'], 'synced after adding');
   assertEqual((await removePartner('Anna')).ok, true);
   assertEqual(fake.db.users[uid].partners, []);
+}));
+
+test("sync: a refresh fetches only the current plan year, plus last year's while it spills over", () => {
+  const d = (y, m, day) => new Date(y, m - 1, day);
+  assertEqual(syncYears(d(2026, 12, 8)), [2026], 'the practice year');
+  assertEqual(syncYears(d(2027, 1, 1)), [2026], "2026's last reading day is January 1, 2027");
+  assertEqual(syncYears(d(2027, 1, 2)), [2026, 2027], 'the weekend before 2027 starts');
+  assertEqual(syncYears(d(2027, 1, 4)), [2026, 2027], "2027 starts; 2026's last week may still be finishing");
+  assertEqual(syncYears(d(2027, 1, 29)), [2026, 2027], "four weeks after 2026's last reading day");
+  assertEqual(syncYears(d(2027, 1, 30)), [2027]);
+  assertEqual(syncYears(d(2027, 7, 1)), [2027]);
+  assertEqual(syncYears(d(2027, 12, 31)), [2027], "2027's last reading day");
+  assertEqual(syncYears(d(2028, 1, 3)), [2027, 2028]);
+  assertEqual(syncYears(d(2028, 1, 28)), [2027, 2028]);
+  assertEqual(syncYears(d(2028, 1, 29)), [2028]);
+  assertEqual(allSyncYears(d(2027, 7, 1)), [2026, 2027, 2028], 'signing in brings every year so far, and next');
+});
+
+test('sync: signing in fetches every year once; refreshes after fetch only the current ones', () => withFakeCloud(async fake => {
+  fake.makeAccount('seth@example.test', 'secret1', 'Seth');
+  await signIn('seth@example.test', 'secret1');
+  assertEqual(fake.loads[0].years, allSyncYears());
+  assertEqual(fake.loads[0].partnerYears, syncYears());
+  assertEqual(fake.loads[0].myName, 'Seth');
+  await syncNow();
+  assertEqual(fake.loads[1].years, syncYears());
+}));
+
+test('sync: within five minutes of a refresh, the app only sends its changes', () => withFakeCloud(async fake => {
+  await readyPhone(fake); // picking a username refreshes
+  REFRESH_GAP_MS = 5 * 60 * 1000;
+  setDone(nowId(), true, 10);
+  const states = [];
+  onSyncChange(s => states.push(s.loading));
+  await syncNow(); // coming back to the app, say
+  assertEqual(fake.calls, ['currentUid', 'save'], 'no load');
+  assertEqual(getPending(), {});
+  assertEqual(getSyncState().status, 'synced');
+  assert(!states.includes(true), 'no "loading" when nothing is fetched');
+  fake.calls.length = 0;
+  await syncNow();
+  assertEqual(fake.calls, ['currentUid'], 'nothing to send, nothing fetched');
+  lastRefresh = Date.now() - REFRESH_GAP_MS - 1; // five minutes later
+  fake.calls.length = 0;
+  await syncNow();
+  assertEqual(fake.calls, ['currentUid', 'load']);
+}));
+
+test('sync: adding a partner or changing your name refreshes straight away', () => withFakeCloud(async fake => {
+  fake.makeAccount('anna@example.test', 'secret1', 'Anna');
+  await readyPhone(fake);
+  REFRESH_GAP_MS = 5 * 60 * 1000;
+  assertEqual((await addPartner('Anna')).ok, true);
+  assert(fake.calls.includes('load'), 'after adding');
+  assertEqual(getSyncState().partners.map(p => p.username), ['Anna']);
+  fake.calls.length = 0;
+  await removePartner('Anna');
+  assert(fake.calls.includes('load'), 'after removing');
+  fake.calls.length = 0;
+  await chooseUsername('Seth_P');
+  assert(fake.calls.includes('load'), 'after a new username');
+}));
+
+test('sync: signing out forgets the last refresh, so the next account refreshes', () => withFakeCloud(async fake => {
+  await readyPhone(fake);
+  REFRESH_GAP_MS = 5 * 60 * 1000;
+  assert(lastRefresh > 0);
+  await signOut();
+  assertEqual(lastRefresh, 0);
 }));
 
 test('sync: listeners only hear real changes', () => {

@@ -19,6 +19,11 @@ let syncInFlight = null;
 let syncTimer = null;
 let cloudImpl = null;
 let cloudLoading = null;
+// After a refresh (your checkmarks and partners brought down), the app's own refreshes
+// wait this long before fetching again: coming back to the app, going online and opening
+// the Account tab within it only send this phone's changes. Each refresh costs reads.
+let REFRESH_GAP_MS = 5 * 60 * 1000;
+let lastRefresh = 0; // when the last refresh came back, in this visit to the app (0: none yet)
 
 // Tests swap in a stand-in for cloud.js.
 function setCloud(fake) {
@@ -82,16 +87,30 @@ async function ask(method, ...args) {
   }
 }
 
-// The years whose checkmarks are fetched: every plan year so far, and next year's.
+// How long after a plan year's last reading day it's still fetched. A plan can end
+// on January 1 or 2 (2026's ends January 1, 2027), and people finish its last
+// week, and see their partners finish it, during the first weeks of the next.
+const SPILL_DAYS = 28;
+
+// The years a refresh fetches (each is one read per person): this plan year, plus
+// last year's for SPILL_DAYS after its last reading day.
 function syncYears(now = new Date()) {
+  const year = planYearFor(now);
+  const lastDay = localDayNumber(dateFor(year - 1, WEEKS, 5));
+  return year > FIRST_YEAR && localDayNumber(now) - lastDay <= SPILL_DAYS ? [year - 1, year] : [year];
+}
+
+// Every plan year so far, and next year's: what signing in brings to the phone, once.
+function allSyncYears(now = new Date()) {
   const years = [];
-  for (let y = FIRST_YEAR; y <= now.getFullYear() + 1; y++) years.push(y);
+  for (let y = FIRST_YEAR; y <= planYearFor(now) + 1; y++) years.push(y);
   return years;
 }
 
 function handleSyncError(res) {
   if (res.error === 'bad_token') {
     clearAccount();
+    lastRefresh = 0;
     setSyncState({ status: 'signed-out-expired', partners: [], requests: [] });
   } else {
     setSyncState({ status: hasPending() ? 'offline' : 'synced' });
@@ -105,12 +124,14 @@ function readyAccount() {
   return syncEnabled() && account && account.username ? account : null;
 }
 
-async function runSync(uploadAll, saveOnly) {
+async function runSync(uploadAll, saveOnly, force) {
   const account = readyAccount();
   if (!account) {
     if (syncState.status !== 'signed-out-expired') setSyncState({ status: 'off', partners: [], requests: [] });
     return syncState;
   }
+  // Refreshed a moment ago: just send this phone's changes.
+  if (!saveOnly && !uploadAll && !force && lastRefresh && Date.now() - lastRefresh < REFRESH_GAP_MS) saveOnly = true;
   if (!saveOnly) setSyncState({ loading: true });
   try {
     await talkToCloud(account, uploadAll, saveOnly);
@@ -142,11 +163,13 @@ async function talkToCloud(account, uploadAll, saveOnly) {
     return syncState;
   }
 
+  // Signing in brings every year once; after that, only the years being read now.
   const years = syncYears();
-  const loaded = await ask('load', years, years);
+  const loaded = await ask('load', uploadAll ? allSyncYears() : years, years, account.username);
   if (!stillSameAccount()) return syncState;
   if (!loaded.ok) return handleSyncError(loaded);
   replaceProgress(mergeProgress(getProgress(), loaded.progress || {}));
+  lastRefresh = Date.now();
   setSyncState({
     status: hasPending() ? 'pending' : 'synced',
     loading: false,
@@ -158,9 +181,10 @@ async function talkToCloud(account, uploadAll, saveOnly) {
 
 // One sync at a time; a request made while one is running waits for it, then runs.
 // saveOnly sends this phone's changes without fetching partners (after a tick).
-async function syncNow({ uploadAll = false, saveOnly = false } = {}) {
+// force refreshes even within REFRESH_GAP_MS (after the person changes their partners or name).
+async function syncNow({ uploadAll = false, saveOnly = false, force = false } = {}) {
   while (syncInFlight) await syncInFlight;
-  syncInFlight = runSync(uploadAll, saveOnly);
+  syncInFlight = runSync(uploadAll, saveOnly, force);
   try {
     return await syncInFlight;
   } finally {
@@ -224,7 +248,7 @@ async function chooseUsername(name) {
   if (res.error === 'bad_token') handleSyncError(res);
   if (!res.ok) return res;
   saveAccount(Object.assign({}, account, { username: res.username }));
-  await syncNow({ uploadAll: first });
+  await syncNow({ uploadAll: first, force: true });
   return res;
 }
 
@@ -232,6 +256,7 @@ async function signOut() {
   clearTimeout(syncTimer);
   while (syncInFlight) await syncInFlight; // let a running sync finish first
   if (getAccount()) await ask('signOut');
+  lastRefresh = 0;
   resetLocal();
   setSyncState({ status: 'off', partners: [], requests: [] });
 }
@@ -239,10 +264,11 @@ async function signOut() {
 /* ---------- Partners ---------- */
 
 async function partnerAction(method, name) {
-  if (!readyAccount()) return { ok: false, error: 'bad_token' };
-  const res = await ask(method, String(name || '').trim());
+  const account = readyAccount();
+  if (!account) return { ok: false, error: 'bad_token' };
+  const res = await ask(method, String(name || '').trim(), account.username);
   if (res.error === 'bad_token') handleSyncError(res);
-  if (res.ok) await syncNow();
+  if (res.ok) await syncNow({ force: true });
   return res;
 }
 

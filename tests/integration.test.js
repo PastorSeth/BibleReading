@@ -19,29 +19,31 @@ test('integration: signing out during a sync leaves an empty phone', () => withF
 }));
 
 test('integration: two phones converge on the newest change', () => withFakeCloud(async () => {
+  const y = planYearFor(new Date()); // refreshes fetch the current plan year
+  const nt = `${y}-w01d1-nt`, ot = `${y}-w01d1-ot`;
   await signUp('seth@example.test', 'secret1');
   await chooseUsername('Seth');
-  setDone('2027-w01d1-nt', true, 100);
+  setDone(nt, true, 100);
   await syncNow();
   const phoneA = snapshotPhone();
 
   usePhone({});
   await signIn('seth@example.test', 'secret1');
-  assertEqual(getProgress()['2027-w01d1-nt'].done, true, 'phone B gets phone A\'s tick');
-  setDone('2027-w01d1-nt', false, 200); // B unticks while offline...
+  assertEqual(getProgress()[nt].done, true, 'phone B gets phone A\'s tick');
+  setDone(nt, false, 200); // B unticks while offline...
   const phoneB = snapshotPhone();
 
   usePhone(phoneA);
-  setDone('2027-w01d1-ot', true, 300); // ...while A ticks something else
+  setDone(ot, true, 300); // ...while A ticks something else
   await syncNow();
   const phoneA2 = snapshotPhone();
 
   usePhone(phoneB);
   await syncNow(); // B comes back online
-  assertEqual(getProgress()['2027-w01d1-nt'].done, false);
-  assertEqual(getProgress()['2027-w01d1-ot'].done, true);
+  assertEqual(getProgress()[nt].done, false);
+  assertEqual(getProgress()[ot].done, true);
 
   usePhone(phoneA2);
   await syncNow();
-  assertEqual(getProgress()['2027-w01d1-nt'].done, false, 'A gets B\'s later untick');
+  assertEqual(getProgress()[nt].done, false, 'A gets B\'s later untick');
 }));

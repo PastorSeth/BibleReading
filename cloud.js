@@ -11,10 +11,18 @@
 
    The database (see firebase-setup/firestore.rules for who may
    read and write what):
-     profiles/{uid}        { username }           anyone signed in can read
-     usernames/{lowercase} { uid }                makes usernames unique
-     users/{uid}           { partners: [uid, …] } who you've added
-     progress/{uid}_{year} { year, items: { 'w01d1-nt': { d, t }, … } }
+     profiles/{uid}        { username }                 anyone signed in can read
+     usernames/{lowercase} { uid }                      makes usernames unique
+     users/{uid}           { partners: [uid, …],        who you've added,
+                             username,                  your name (for those you've added),
+                             names: { uid: username } } and theirs (so they needn't be looked up)
+     progress/{uid}_{year} { year, readers: [uid, …],   a copy of your partners: who may read it
+                             items: { 'w01d1-nt': { d, t }, … } }
+
+   Reads cost money past the free plan's 50,000 a day, so a refresh
+   reads as little as it can: one document per person per year, the
+   names come along with the documents that are read anyway, and the
+   security rules check "readers" without reading anything else.
    ============================================================ */
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
@@ -23,7 +31,7 @@ import {
   GoogleAuthProvider, sendPasswordResetEmail, signOut as firebaseSignOut, onAuthStateChanged,
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {
-  getFirestore, doc, getDoc, setDoc, runTransaction, collection, query, where, getDocs, arrayUnion, arrayRemove,
+  getFirestore, doc, getDoc, setDoc, runTransaction, collection, query, where, getDocs, arrayUnion, arrayRemove, deleteField,
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-lite.js';
 
 const REASONS = {
@@ -66,17 +74,22 @@ export function connect(config) {
   };
   const whoAmI = cred => signedIn(cred).catch(fail);
 
+  // Checkmarks for `years`, and each year document's readers (undefined where there's no document).
   async function readYears(uid, years) {
-    const out = {};
+    const out = {}, readers = {};
     await Promise.all(years.map(async year => {
       try {
         const snap = await getDoc(doc(db, 'progress', `${uid}_${year}`));
-        const items = snap.exists() ? snap.data().items || {} : {};
+        if (!snap.exists()) return;
+        const data = snap.data(), items = data.items || {};
+        readers[year] = Array.isArray(data.readers) ? data.readers : null;
         Object.keys(items).forEach(key => { out[`${year}-${key}`] = { done: !!items[key].d, t: Number(items[key].t) || 0 }; });
       } catch (err) { /* not allowed or missing: nothing to show */ }
     }));
-    return out;
+    return { progress: out, readers };
   }
+
+  const sameList = (a, b) => a.length === b.length && a.every(x => b.includes(x));
 
   const usernameOf = async uid => {
     try {
@@ -139,12 +152,18 @@ export function connect(config) {
           const items = await runTransaction(db, async tx => {
             const ref = doc(db, 'progress', `${uid}_${year}`);
             const snap = await tx.get(ref);
+            // A new year's document starts with your partners as its readers.
+            let readers = snap.exists() ? snap.data().readers : null;
+            if (!Array.isArray(readers)) {
+              const mine = await tx.get(doc(db, 'users', uid));
+              readers = mine.exists() ? mine.data().partners || [] : [];
+            }
             const merged = Object.assign({}, snap.exists() ? snap.data().items : {});
             Object.entries(byYear[year]).forEach(([key, change]) => {
               const have = merged[key];
               if (!have || change.t > have.t || (change.t === have.t && change.done)) merged[key] = { d: !!change.done, t: change.t };
             });
-            tx.set(ref, { year: Number(year), items: merged });
+            tx.set(ref, { year: Number(year), readers, items: merged });
             return merged;
           });
           Object.keys(items).forEach(key => { progress[`${year}-${key}`] = { done: !!items[key].d, t: items[key].t }; });
@@ -155,36 +174,64 @@ export function connect(config) {
 
     // Your checkmarks for `years`, your partners (with their checkmarks for `partnerYears`
     // when you've both added each other), and the people who've added you but you haven't added back.
-    async load(years, partnerYears) {
+    // `myName` is your username: if your documents have fallen behind (a new partner, a new
+    // name, a document from before readers and names were kept), they're brought up to date.
+    async load(years, partnerYears, myName) {
       const uid = me();
       if (!uid) return { ok: false, error: 'bad_token' };
       try {
-        const [progress, mine, addedMe] = await Promise.all([
+        const [own, mine, addedMe] = await Promise.all([
           readYears(uid, years),
           getDoc(doc(db, 'users', uid)),
           getDocs(query(collection(db, 'users'), where('partners', 'array-contains', uid))),
         ]);
-        const partnerUids = mine.exists() ? mine.data().partners || [] : [];
-        const theyAddedMe = new Set(addedMe.docs.map(d => d.id));
+        const myDoc = mine.exists() ? mine.data() : {};
+        const partnerUids = myDoc.partners || [];
+        const names = myDoc.names || {};
+        const theyAddedMe = new Map(addedMe.docs.map(d => [d.id, d.data().username || null]));
+        // A name: from their own document when they've added you, else the one kept in yours;
+        // looked up (and then kept) only for documents from before names were kept.
+        const learned = {};
+        const nameOf = async p => {
+          const name = theyAddedMe.get(p) || names[p] || await usernameOf(p);
+          if (name && partnerUids.includes(p) && names[p] !== name) learned[p] = name;
+          return name;
+        };
         const partners = (await Promise.all(partnerUids.map(async p => {
-          const username = await usernameOf(p);
+          const username = await nameOf(p);
           if (!username) return null; // their account is gone
           if (!theyAddedMe.has(p)) return { username, status: 'waiting' };
-          return { username, status: 'mutual', progress: await readYears(p, partnerYears) };
+          return { username, status: 'mutual', progress: (await readYears(p, partnerYears)).progress };
         }))).filter(Boolean);
-        const requests = (await Promise.all([...theyAddedMe].filter(p => !partnerUids.includes(p)).map(usernameOf))).filter(Boolean);
-        return { ok: true, progress, partners, requests };
+        const requests = (await Promise.all([...theyAddedMe.keys()].filter(p => !partnerUids.includes(p)).map(nameOf))).filter(Boolean);
+
+        // Catch up: your year documents' readers match your partners; your name and theirs are kept.
+        const fixes = Object.keys(own.readers)
+          .filter(year => !sameList(own.readers[year] || [], partnerUids))
+          .map(year => setDoc(doc(db, 'progress', `${uid}_${year}`), { readers: partnerUids }, { merge: true }));
+        const nameFix = {};
+        if (mine.exists() && myName && myDoc.username !== myName) nameFix.username = myName;
+        if (Object.keys(learned).length) nameFix.names = learned;
+        if (Object.keys(nameFix).length) fixes.push(setDoc(doc(db, 'users', uid), nameFix, { merge: true }));
+        await Promise.all(fixes.map(p => p.catch(() => {}))); // tried again next time if it fails
+
+        return { ok: true, progress: own.progress, partners, requests };
       } catch (err) { return fail(err); }
     },
 
-    async addPartner(username) {
+    // Add someone by username. Their name (as they spell it) and yours are kept in your
+    // document; the next load gives them your year documents to read.
+    async addPartner(username, myName) {
       const uid = me();
       if (!uid) return { ok: false, error: 'bad_token' };
       try {
         const them = await uidOf(username);
         if (!them) return { ok: false, error: 'no_such_user' };
         if (them === uid) return { ok: false, error: 'bad_request' };
-        await setDoc(doc(db, 'users', uid), { partners: arrayUnion(them) }, { merge: true });
+        const theirName = (await usernameOf(them)) || String(username).trim();
+        const update = { partners: arrayUnion(them), names: { [them]: theirName } };
+        if (myName) update.username = myName;
+        await setDoc(doc(db, 'users', uid), update, { merge: true });
         return { ok: true };
       } catch (err) { return fail(err); }
     },
@@ -194,7 +241,7 @@ export function connect(config) {
       if (!uid) return { ok: false, error: 'bad_token' };
       try {
         const them = await uidOf(username);
-        if (them) await setDoc(doc(db, 'users', uid), { partners: arrayRemove(them) }, { merge: true });
+        if (them) await setDoc(doc(db, 'users', uid), { partners: arrayRemove(them), names: { [them]: deleteField() } }, { merge: true });
         return { ok: true };
       } catch (err) { return fail(err); }
     },

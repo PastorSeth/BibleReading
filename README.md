@@ -45,7 +45,7 @@ Setting it up (done once, December 2026):
 1. In [console.firebase.google.com](https://console.firebase.google.com), create a project, then add a **web app** (the `</>` icon; leave Firebase Hosting unchecked). Copy its `firebaseConfig` into `sync-config.js` as `FIREBASE_CONFIG`. These values aren't secret.
 2. **Authentication → Get started**: turn on **Email/Password** and **Google**. In **Authentication → Settings → Authorized domains**, add the site's domain (`pastorseth.github.io`, and later the .bible domain).
 3. **Firestore Database → Create database**, in production mode.
-4. **Firestore Database → Rules**: paste all of `firebase-setup/firestore.rules` and click **Publish**. Do this again whenever that file changes. The rules are what keep people's checkmarks private: only mutual partners can see each other's, and nobody can change anyone else's.
+4. **Firestore Database → Rules**: paste all of `firebase-setup/firestore.rules` and click **Publish**. Do this again whenever that file changes. The rules are what keep people's checkmarks private: only the people you've added can read yours (and the app shows them only to mutual partners), and nobody can change anyone else's.
 5. Bump `CACHE_NAME` in `service-worker.js` (see below) and upload to GitHub.
 
 What's stored (Firestore Database → Data):

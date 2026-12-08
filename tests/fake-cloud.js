@@ -1,12 +1,13 @@
 /* An in-memory stand-in for cloud.js, for tests: the same functions, the same answers,
    and the same rules about who can see what (firebase-setup/firestore.rules).
    Tests also use: fake.signInAs(uid), fake.down (everything answers "network"),
-   fake.hang (nothing answers), fake.calls (method names, in order), fake.googleEmail. */
+   fake.hang (nothing answers), fake.calls (method names, in order), fake.googleEmail,
+   fake.loads (the arguments of each load). */
 function makeFakeCloud() {
   const db = { accounts: {}, profiles: {}, usernames: {}, users: {}, progress: {} };
   let current = null;
   let nextId = 1;
-  const fake = { db, calls: [], down: false, hang: false, googleEmail: 'google@example.test' };
+  const fake = { db, calls: [], loads: [], down: false, hang: false, googleEmail: 'google@example.test' };
   const no = error => ({ ok: false, error });
   const newer = (have, change) => !have || change.t > have.t || (change.t === have.t && change.done);
   const yearOf = id => Number(String(id).slice(0, 4));
@@ -70,7 +71,8 @@ function makeFakeCloud() {
       const touched = [...new Set(Object.keys(changes).map(yearOf))];
       return { ok: true, progress: pick(mine, touched) };
     })),
-    load: method('load', signedIn((years, partnerYears) => {
+    load: method('load', signedIn((years, partnerYears, myName) => {
+      fake.loads.push({ years, partnerYears, myName });
       const mineList = partnersOf(current);
       const addedMe = Object.keys(db.users).filter(u => partnersOf(u).includes(current));
       const name = uid => (db.profiles[uid] ? db.profiles[uid].username : null);
@@ -97,7 +99,8 @@ function makeFakeCloud() {
   return fake;
 }
 
-// Runs async fn with empty storage, accounts on, and a fresh fake cloud; then restores everything.
+// Runs async fn with empty storage, accounts on, a fresh fake cloud and no gap between
+// refreshes (tests of the gap turn it on); then restores everything.
 async function withFakeCloud(fn) {
   const saved = {};
   Object.keys(localStorage).filter(k => k.startsWith('br27.')).forEach(k => {
@@ -108,9 +111,14 @@ async function withFakeCloud(fn) {
   FIREBASE_CONFIG = { projectId: 'test' };
   const fake = makeFakeCloud();
   setCloud(fake);
+  const gap = REFRESH_GAP_MS;
+  REFRESH_GAP_MS = 0;
+  lastRefresh = 0;
   try {
     return await fn(fake);
   } finally {
+    REFRESH_GAP_MS = gap;
+    lastRefresh = 0;
     await signOutQuietly();
     setCloud(null);
     FIREBASE_CONFIG = config;
