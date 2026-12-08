@@ -7,11 +7,12 @@
    CACHE_NAME below. Otherwise phones that already have the app
    keep showing the old version.
 
-   Only this site's own files are cached. Requests to the Google
-   Sheet and to Biblia.com always go straight to the network.
+   Only this site's own files are cached. Requests to Firebase
+   (and the Firebase code on gstatic.com), the old Google Sheet and
+   Bible sites always go straight to the network.
    ============================================================ */
 
-const CACHE_NAME = 'bible-reading-2027-v65';
+const CACHE_NAME = 'bible-reading-2027-v66';
 
 const APP_SHELL = [
   './',
@@ -23,6 +24,7 @@ const APP_SHELL = [
   'store.js',
   'sync-config.js',
   'sync.js',
+  'cloud.js',
   'gospel.js',
   'week-done.js',
   'app.js',

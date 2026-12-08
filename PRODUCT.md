@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Static HTML/CSS/JS with no build step or dependencies, installable as a PWA and hosted on GitHub Pages. Optional accounts sync through a Google Apps Script web app backed by a Google Sheet. Decided with Seth on 2026-11-26 (see docs/specs/2026-11-26-reading-plan-app-design.md).
+Static HTML/CSS/JS with no build step or dependencies, installable as a PWA and hosted on GitHub Pages. Optional accounts sync through Firebase (Google) on its free plan, moved from a Google Sheet on 2026-12-07 so the app can grow (see docs/specs/2026-12-07-firebase-backend.md; the original design is docs/specs/2026-11-26-reading-plan-app-design.md).
 
 ## Users
 
@@ -48,7 +48,7 @@ The plan was made by someone who couldn't stick with other plans, and the app fo
 ## Capabilities and Constraints
 
 - Works fully with no account. Checkmarks are saved on the phone.
-- Optional username + PIN account syncs to a Google Sheet. There's a "Forgot your PIN?" email link to Seth.
+- Optional account: sign in with Google or an email and password, then pick a unique username (the only thing partners see). Forgotten passwords reset by email. People from the Google Sheet days bring their old checkmarks over once with their old username and PIN.
 - Five tabs, with Today in the middle: Extras, Week, Today, Plan, Account.
 - **Today:** the day's three readings to tick. With two or more partners, name tabs pick whose week sits beside yours. On weekends, this week's missed readings, grouped by reading, and a small "Great job! You're all caught up!" card once the week is done. An install prompt (an Android button, iPhone instructions).
 - **Catch up:** missed readings, newest week first.

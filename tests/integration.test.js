@@ -1,4 +1,4 @@
-// The phone code (sync.js) talking to the real Apps Script code through the in-memory fake Google.
+// Two phones, one account: sync.js through the fake cloud (tests/fake-cloud.js).
 const phoneKeys = () => Object.keys(localStorage).filter(k => k.startsWith('br27.'));
 const snapshotPhone = () => Object.fromEntries(phoneKeys().map(k => [k, localStorage.getItem(k)]));
 function usePhone(snap) {
@@ -6,13 +6,9 @@ function usePhone(snap) {
   Object.entries(snap).forEach(([k, v]) => localStorage.setItem(k, v));
 }
 
-async function withRealServer(fn) {
-  const { call, g } = await freshServer();
-  return withFakeServer(body => reply(call(body)), calls => fn({ call, g, calls }));
-}
-
-test('integration: signing out during a sync leaves an empty phone', () => withRealServer(async () => {
-  await signUp('Seth', '1234');
+test('integration: signing out during a sync leaves an empty phone', () => withFakeCloud(async () => {
+  await signUp('seth@example.test', 'secret1');
+  await chooseUsername('Seth');
   setDone('2027-w01d1-nt', true, 10);
   const inFlight = syncNow();
   await signOut();
@@ -22,27 +18,15 @@ test('integration: signing out during a sync leaves an empty phone', () => withR
   assertEqual(getSyncState().status, 'off');
 }));
 
-test('integration: a PIN reset signs other phones out but keeps their checkmarks', () => withRealServer(async ({ call, g }) => {
-  await signUp('Seth', '1234');
-  setDone('2027-w01d1-nt', true, 10);
-  await syncNow();
-  const rows = g.sheets.Users.rows;
-  rows[1][rows[0].indexOf('pinHash')] = '';
-  call({ action: 'signin', username: 'Seth', pin: '9999' });
-  await syncNow();
-  assertEqual(getSyncState().status, 'signed-out-expired');
-  assertEqual(getAccount(), null);
-  assertEqual(getProgress()['2027-w01d1-nt'].done, true);
-}));
-
-test('integration: two phones converge on the newest change', () => withRealServer(async () => {
-  await signUp('Seth', '1234');
+test('integration: two phones converge on the newest change', () => withFakeCloud(async () => {
+  await signUp('seth@example.test', 'secret1');
+  await chooseUsername('Seth');
   setDone('2027-w01d1-nt', true, 100);
   await syncNow();
   const phoneA = snapshotPhone();
 
   usePhone({});
-  await signIn('Seth', '1234');
+  await signIn('seth@example.test', 'secret1');
   assertEqual(getProgress()['2027-w01d1-nt'].done, true, 'phone B gets phone A\'s tick');
   setDone('2027-w01d1-nt', false, 200); // B unticks while offline...
   const phoneB = snapshotPhone();
@@ -59,5 +43,5 @@ test('integration: two phones converge on the newest change', () => withRealServ
 
   usePhone(phoneA2);
   await syncNow();
-  assertEqual(getProgress()['2027-w01d1-nt'].done, false, 'A picks up B\'s newer untick');
+  assertEqual(getProgress()['2027-w01d1-nt'].done, false, 'A gets B\'s later untick');
 }));

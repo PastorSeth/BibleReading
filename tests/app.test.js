@@ -5,10 +5,11 @@ const partner = (username, progress = {}, status = 'mutual') => ({ username, sta
 const withPartners = (...ps) => ({ status: 'synced', partners: ps, requests: [] });
 const rowFor = (el, ref) => [...el.querySelectorAll('li')].find(li => li.querySelector('.ref').textContent === ref);
 
+// Accounts on (any url) or off (''), for a screen test. The email argument is left from the PIN days.
 function withEndpoint(url, email, fn) {
-  const saved = [SYNC_ENDPOINT, HELP_EMAIL];
-  SYNC_ENDPOINT = url; HELP_EMAIL = email;
-  try { return fn(); } finally { [SYNC_ENDPOINT, HELP_EMAIL] = saved; }
+  const saved = FIREBASE_CONFIG;
+  FIREBASE_CONFIG = url ? { projectId: 'test' } : null;
+  try { return fn(); } finally { FIREBASE_CONFIG = saved; }
 }
 
 test('app: parseRoute', () => {
@@ -174,24 +175,65 @@ test('app: catch-up view', () => {
 
 test('app: account hidden when sync off', () => withEndpoint('', '', () => {
   const el = renderAccount(SETTINGS, null, NO_SYNC);
-  assertEqual(el.querySelectorAll('input[name="username"]').length, 0);
+  assertEqual(el.querySelectorAll('input[name="email"], .google-signin').length, 0);
   assert(!el.querySelector('select[name="translation"]'), 'no translation choice: links are always ESV');
   assert(el.querySelector('input[name="showLinks"]'), 'link switch is always there');
 }));
 
-test('app: account forms when sync on', () => withEndpoint('https://example.test/exec', '', () => {
+test('app: account forms when sync on: Google, or email and password', () => withEndpoint('https://example.test/exec', '', () => {
   const el = renderAccount(SETTINGS, null, NO_SYNC);
-  assert(el.querySelector('input[name="username"]'), 'username field');
-  assertEqual(el.querySelector('input[name="pin"]').getAttribute('inputmode'), 'numeric');
-  assertEqual(el.querySelectorAll('a.forgot').length, 0);
-  const withHelp = withEndpoint('https://example.test/exec', 'help@example.test',
-    () => renderAccount(SETTINGS, null, NO_SYNC));
-  assertIncludes(withHelp.querySelector('a.forgot').getAttribute('href'), 'mailto:help@example.test?subject=PIN%20reset');
+  assertEqual(el.querySelector('button.google-signin').textContent, 'Continue with Google');
+  const signin = el.querySelector('form.signin');
+  assertEqual(signin.querySelector('input[name="email"]').getAttribute('type'), 'email');
+  assertEqual(signin.querySelector('input[name="email"]').getAttribute('autocomplete'), 'email');
+  assertEqual(signin.querySelector('input[name="password"]').getAttribute('autocomplete'), 'current-password');
+  assertEqual(signin.querySelector('button.forgot').textContent, 'Forgot your password?');
+  const signup = el.querySelector('form.signup');
+  assertEqual(signup.querySelector('input[name="password"]').getAttribute('autocomplete'), 'new-password');
+  assertEqual(signup.querySelector('input[name="password"]').getAttribute('minlength'), '6');
+  assertEqual(el.querySelectorAll('input[name="pin"]').length, 0, 'no PINs any more');
 }));
+
+test('app: an account from the Google Sheet days gets a note about the move', () => withCleanStore(() => withEndpoint('https://example.test/exec', '', () => {
+  assertEqual(renderAccount(SETTINGS, null, NO_SYNC).querySelector('.moved-note'), null);
+  localStorage.setItem('br27.account', '{"username":"Seth","token":"t1"}');
+  assertIncludes(renderAccount(SETTINGS, null, NO_SYNC).querySelector('.moved-note').textContent, 'Accounts have moved');
+})));
+
+test('app: after signing in, the first step is picking a username', () => withCleanStore(() => withEndpoint('https://example.test/exec', '', () => {
+  const el = renderAccount(SETTINGS, { uid: 'u1', email: 'seth@example.test', username: null }, NO_SYNC);
+  const form = el.querySelector('form.username');
+  assert(form, 'a username form');
+  assertEqual(form.querySelector('input[name="username"]').getAttribute('autocomplete'), 'username');
+  assertIncludes(el.textContent, 'Pick a username');
+  assertIncludes(el.textContent, 'seth@example.test');
+  assertEqual(el.querySelectorAll('form.add-partner, form.signin').length, 0, 'no partners until there is a username');
+  assert(el.querySelector('button.signout'), 'can still sign out');
+})));
+
+test('app: signed in: username, email, changing the username, and bringing over old checkmarks', () => withCleanStore(() => withEndpoint('https://example.test/exec', '', () => {
+  const me = { uid: 'u1', email: 'seth@example.test', username: 'Seth' };
+  const el = renderAccount(SETTINGS, me, NO_SYNC);
+  assertIncludes(el.textContent, 'Signed in as Seth');
+  assertIncludes(el.textContent, 'seth@example.test');
+  assertEqual(el.querySelector('details.rename form.username input[name="username"]').value, 'Seth');
+  const bring = el.querySelector('form.bring-over');
+  assert(bring.querySelector('input[name="oldUsername"]') && bring.querySelector('input[name="oldPin"]'), 'old username and PIN');
+  markBroughtOver('u1');
+  assertEqual(renderAccount(SETTINGS, me, NO_SYNC).querySelector('form.bring-over'), null, 'gone once used');
+  const saved = LEGACY_ENDPOINT;
+  LEGACY_ENDPOINT = '';
+  try {
+    localStorage.removeItem('br27.broughtOver');
+    assertEqual(renderAccount(SETTINGS, me, NO_SYNC).querySelector('form.bring-over'), null, 'and when the old Sheet is retired');
+  } finally {
+    LEGACY_ENDPOINT = saved;
+  }
+})));
 
 test('app: signed-in account lists partners and requests', () => withEndpoint('https://example.test/exec', '', () => {
   const state = { status: 'synced', partners: [partner('Anna'), partner('Mark', undefined, 'waiting')], requests: ['Jo'] };
-  const text = renderAccount(SETTINGS, { username: 'Seth', token: 't' }, state).textContent;
+  const text = renderAccount(SETTINGS, { uid: 'u1', email: 'seth@example.test', username: 'Seth' }, state).textContent;
   ['Seth', 'Anna', 'Mark', 'Partner requests', '1 person added you', 'Sign out'].forEach(s => assertIncludes(text, s));
 }));
 
@@ -270,11 +312,11 @@ test('app: catch-up lists the newest week first, days in order within a week', (
     'H2 Week 1', 'H3 Monday, January 4', 'H3 Tuesday, January 5', 'H3 Wednesday, January 6', 'H3 Thursday, January 7', 'H3 Friday, January 8']);
 });
 
-test('app: sign-up form shows the disclaimer above its button', () => withEndpoint('https://example.test/exec', '', () => {
+test('app: sign-up says the email stays private and a username comes next', () => withEndpoint('https://example.test/exec', '', () => {
   const form = renderAccount(SETTINGS, null, NO_SYNC).querySelector('form.signup');
-  const note = form.querySelector('.disclaimer');
-  assertEqual(note.textContent, "✧Disclaimer✧ This is a small, free app. Not a bank with top tier encryption. Choose a PIN you don't use everywhere else.");
-  assert(note.compareDocumentPosition(form.querySelector('button[type="submit"]')) & Node.DOCUMENT_POSITION_FOLLOWING, 'disclaimer sits above the button');
+  const note = form.querySelector('.signup-note');
+  assertEqual(note.textContent, "Your email is never shown to anyone. You'll pick a username next.");
+  assert(note.compareDocumentPosition(form.querySelector('button[type="submit"]')) & Node.DOCUMENT_POSITION_FOLLOWING, 'the note sits above the button');
 }));
 
 test('app: reading links use the Android form only on Android', () => {
@@ -501,12 +543,13 @@ test('waiting: every server button says what it is doing', () => withEndpoint('h
   const wait = sel => { const b = out.querySelector(sel); return [b.dataset.wait, b.dataset.waitLabel]; };
   assertEqual(wait('form.signin button[type=submit]'), ['signin', 'Signing in']);
   assertEqual(wait('form.signup button[type=submit]'), ['signup', 'Creating account']);
+  assertEqual(wait('button.google-signin'), ['google', 'Opening Google']);
   const state = { status: 'synced', partners: [partner('Anna')], requests: ['Jo'] };
-  const inside = renderAccount(SETTINGS, { username: 'Seth', token: 't' }, state);
+  const inside = renderAccount(SETTINGS, { uid: 'u1', email: 'seth@example.test', username: 'Seth' }, state);
   const w = sel => { const b = inside.querySelector(sel); return [b.dataset.wait, b.dataset.waitLabel]; };
   assertEqual(w('form.add-partner button[type=submit]'), ['addPartner', 'Adding']);
   assertEqual(w('[data-remove="Anna"]'), ['remove:Anna', 'Removing']);
-  const requests = renderRequests({ username: 'Seth', token: 't' }, state);
+  const requests = renderRequests({ uid: 'u1', email: 'seth@example.test', username: 'Seth' }, state);
   assertEqual([requests.querySelector('[data-addback="Jo"]').dataset.wait, requests.querySelector('[data-addback="Jo"]').dataset.waitLabel], ['addback:Jo', 'Adding']);
   assertEqual(w('.signout'), ['signout', 'Signing out']);
 }));
@@ -556,7 +599,7 @@ test('waiting: the wait lasts as long as the server call, even through a re-rend
 });
 
 test('partners: the account page shows when reading partners are loading', () => withEndpoint('https://example.test/exec', '', () => {
-  const me = { username: 'Seth', token: 't' };
+  const me = { uid: 'u1', email: 'seth@example.test', username: 'Seth' };
   const first = renderAccount(SETTINGS, me, { status: 'synced', loading: true, partners: [], requests: [] });
   const line = first.querySelector('.loading');
   assertIncludes(line.textContent, 'Loading reading partners');
@@ -569,16 +612,13 @@ test('partners: the account page shows when reading partners are loading', () =>
   assertEqual(done.querySelector('.loading'), null);
 }));
 
-test('partners: opening the Account tab asks the server for fresh partners', async () => {
-  const asked = [];
-  await withFakeServer(body => { asked.push(body.action); return happyServer()(body); }, async () => {
-    assertEqual(screenOpened('account'), null, 'no account, nothing to ask');
-    saveAccount({ username: 'Seth', token: 'tok' });
-    assertEqual(screenOpened('today'), null, 'other tabs do not ask');
-    await screenOpened('account');
-    assertEqual(asked, ['load']);
-  });
-});
+test('partners: opening the Account tab asks the cloud for fresh partners', () => withFakeCloud(async fake => {
+  assertEqual(screenOpened('account'), null, 'no account, nothing to ask');
+  await readyPhone(fake);
+  assertEqual(screenOpened('today'), null, 'other tabs do not ask');
+  await screenOpened('account');
+  assertEqual(fake.calls, ['currentUid', 'load']);
+}));
 
 // The Gospel page (Extras), from First Ten Days' Gospel bridge.
 test('gospel: Extras links to it and the route opens it', () => {
@@ -728,7 +768,7 @@ test('maps: the page walks through the four steps, with an example and its sourc
 });
 
 // Partners: the order and dismissed requests are kept on this phone.
-const ME = { username: 'Seth', token: 't' };
+const ME = { uid: 'u1', email: 'seth@example.test', username: 'Seth' };
 
 test('partners: the saved order and dismissals shape what every screen sees', () => withCleanStore(() => {
   savePartnerOrder('Seth', ['mark', 'anna']);
@@ -798,14 +838,11 @@ test('requests: the page lists requests with Add back and Dismiss', () => withEn
   assertEqual(tabBar({ name: 'requests' }, new Date(2027, 0, 6)).querySelector('.on').textContent, 'Account');
 }));
 
-test('requests: opening the requests page asks the server for fresh ones', async () => {
-  const asked = [];
-  await withFakeServer(body => { asked.push(body.action); return happyServer()(body); }, async () => {
-    saveAccount({ username: 'Seth', token: 'tok' });
-    await screenOpened('requests');
-    assertEqual(asked, ['load']);
-  });
-});
+test('requests: opening the requests page asks the cloud for fresh ones', () => withFakeCloud(async fake => {
+  await readyPhone(fake);
+  await screenOpened('requests');
+  assertEqual(fake.calls, ['currentUid', 'load']);
+}));
 
 // Today shows, for each reading, the earliest one still unread this week (Monday to today).
 const refOf = (week, d, slot) => displayRef(readingsFor(2027, week, d)[slot].ref);

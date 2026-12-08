@@ -63,10 +63,32 @@ test('store: an old translation setting is ignored', () => withCleanStore(() => 
 
 test('store: account', () => withCleanStore(() => {
   assertEqual(getAccount(), null);
-  saveAccount({ username: 'Seth', token: 't1' });
-  assertEqual(getAccount(), { username: 'Seth', token: 't1' });
+  saveAccount({ uid: 'u1', email: 'seth@example.test', username: 'Seth' });
+  assertEqual(getAccount(), { uid: 'u1', email: 'seth@example.test', username: 'Seth' });
+  saveAccount({ uid: 'u2', email: 'new@example.test' });
+  assertEqual(getAccount(), { uid: 'u2', email: 'new@example.test', username: null }, 'no username picked yet');
   clearAccount();
   assertEqual(getAccount(), null);
+}));
+
+test('store: an account from the Google Sheet days is recognized, not used', () => withCleanStore(() => {
+  localStorage.setItem('br27.account', '{"username":"Seth","token":"t1"}');
+  assertEqual(getAccount(), null);
+  assertEqual(hadOldAccount(), true);
+  saveAccount({ uid: 'u1', email: 'a@example.test', username: 'Seth' });
+  assertEqual(hadOldAccount(), false);
+}));
+
+test('store: brought-over checkmarks merge in, newest wins, and queue to sync', () => withCleanStore(() => {
+  setDone('2027-w01d1-nt', true, 50);
+  clearPending(getPending());
+  const n = queueChanges({ '2027-w01d1-nt': { done: false, t: 10 }, '2027-w01d2-nt': { done: true, t: 20 }, '2027-w01d3-nt': { done: true, t: 30 } });
+  assertEqual(n, 2, 'the older change to Monday loses');
+  assertEqual(getProgress()['2027-w01d1-nt'], { done: true, t: 50 });
+  assertEqual(Object.keys(getPending()).sort(), ['2027-w01d2-nt', '2027-w01d3-nt']);
+  assertEqual(broughtOver('u1'), false);
+  markBroughtOver('u1');
+  assertEqual([broughtOver('u1'), broughtOver('u2')], [true, false]);
 }));
 
 test('store: older year-less checkmarks are kept as 2027', () => withCleanStore(() => {
@@ -93,7 +115,7 @@ test('store: weekDaysDone counts only fully read days', () => {
 test('store: resetLocal keeps settings', () => withCleanStore(() => {
   saveSettings({ showLinks: false });
   setDone('2027-w01d1-nt', true, 1);
-  saveAccount({ username: 'Seth', token: 't' });
+  saveAccount({ uid: 'u1', email: 'a@example.test', username: 'Seth' });
   resetLocal();
   assertEqual(getProgress(), {});
   assertEqual(getPending(), {});

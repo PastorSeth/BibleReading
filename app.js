@@ -25,8 +25,16 @@ const ICONS = {
 };
 
 const ERROR_MESSAGES = {
-  bad_credentials: "That PIN doesn't match. Try again.",
-  locked: 'Too many tries. Try again in 15 minutes.',
+  bad_credentials: "That email and password don't match. Try again.",
+  email_taken: 'An account already uses that email. Try signing in instead.',
+  bad_email: "That doesn't look like an email address.",
+  weak_password: 'Use at least 6 characters.',
+  too_many: 'Too many tries. Wait a few minutes, then try again.',
+  popup_closed: 'The Google window closed before signing in finished.',
+  popup_blocked: 'Your browser blocked the Google window. Allow pop-ups for this site, or use email.',
+  need_email: 'Type your email above first.',
+  old_bad_credentials: "That username and PIN don't match your old account.",
+  locked: 'Too many tries on your old account. Try again in 15 minutes.',
   username_taken: 'That username is taken.',
   invalid_username: 'Use 3–20 letters, numbers or _.',
   invalid_pin: 'Use 4–8 digits.',
@@ -669,9 +677,8 @@ function pinField(label, name) {
   return field(label, name, { type: 'password', inputmode: 'numeric', pattern: '[0-9]*', minlength: '4', maxlength: '8', required: true });
 }
 
-function forgotHref(username) {
-  return `mailto:${HELP_EMAIL}?subject=PIN%20reset&body=${encodeURIComponent(`Username: ${username || ''}`)}`;
-}
+// A one-time line on the Account page after bringing over old checkmarks.
+let broughtOverNote = null;
 
 /* Buttons that wait on the server (sign in, partners, sign out) say what
    they're doing and show three small squares filling in turn until the
@@ -738,7 +745,41 @@ function partnerRow(p, i, count, ordering) {
     waitButton({ type: 'button', class: 'text-btn', dataset: { remove: p.username }, text: 'Remove' }, `remove:${p.username}`, 'Removing'));
 }
 
+function usernameForm(current) {
+  return h('form', { class: 'username' },
+    field('Username', 'username', { required: true, autocomplete: 'username', value: current || null }),
+    h('p', { class: 'muted hint', text: '3–20 letters, numbers or _.' }),
+    h('div', { class: 'actions' }, waitButton({ class: 'btn primary', type: 'submit', text: current ? 'Save username' : 'Save' }, 'username', 'Saving')),
+    h('p', { class: 'error', role: 'alert' }));
+}
+
+function signOutSection() {
+  return h('section', null,
+    hasPending() ? h('p', { class: 'muted', text: "Some checkmarks haven't synced yet. Signing out now removes them from this phone." }) : null,
+    waitButton({ type: 'button', class: 'btn signout', text: 'Sign out' }, 'signout', 'Signing out'));
+}
+
+function bringOverSection(account) {
+  if (!LEGACY_ENDPOINT || broughtOver(account.uid)) return null;
+  return h('section', null, h('h2', { text: 'Bring over your old checkmarks' }),
+    h('p', { class: 'muted', text: 'Used this app before December 2026 with a username and PIN? Sign in to that old account once, and its checkmarks join this one.' }),
+    h('form', { class: 'bring-over' },
+      field('Old username', 'oldUsername', { required: true }),
+      pinField('Old PIN', 'oldPin'),
+      h('div', { class: 'actions' }, waitButton({ class: 'btn', type: 'submit', text: 'Bring them over' }, 'bringOver', 'Bringing over')),
+      h('p', { class: 'error', role: 'alert' })));
+}
+
 function accountSection(account, syncState, ordering = false) {
+  if (account && !account.username) {
+    return [
+      h('section', null, h('h2', { text: 'Pick a username' }),
+        h('p', { text: 'This is the name reading partners use to find you, and the name they see. Your email stays private.' }),
+        usernameForm(null)),
+      h('p', { class: 'muted signed-in-as', text: `Signed in with ${account.email}.` }),
+      signOutSection(),
+    ];
+  }
   if (account) {
     const list = syncState.partners || [];
     const partners = list.map((p, i) => partnerRow(p, i, list.length, ordering));
@@ -746,7 +787,12 @@ function accountSection(account, syncState, ordering = false) {
       ? h('div', { class: 'order-actions' }, h('button', { type: 'button', class: 'btn primary reorder-done', text: 'Done' }))
       : h('div', { class: 'order-actions' }, h('button', { type: 'button', class: 'text-btn reorder-start', text: 'Change order' }));
     return [
-      h('section', null, h('h2', { text: 'Your account' }), h('p', null, 'Signed in as ', h('b', { text: account.username }))),
+      h('section', null, h('h2', { text: 'Your account' }),
+        h('p', null, 'Signed in as ', h('b', { text: account.username })),
+        account.email ? h('p', { class: 'muted signed-in-as', text: account.email }) : null,
+        h('details', { class: 'rename' }, h('summary', { text: 'Change username' }), usernameForm(account.username))),
+      broughtOverNote ? h('p', { class: 'notice', role: 'status', text: broughtOverNote }) : null,
+      ordering ? null : bringOverSection(account),
       h('section', null, h('h2', { text: 'Reading partners' }),
         h('p', { class: 'muted', text: ordering ? 'Partners show in this order across the app, on this phone.' : "You see each other's checkmarks once you've both added each other." }),
         syncState.loading && !ordering ? h('p', { class: 'loading', role: 'status' },
@@ -757,24 +803,29 @@ function accountSection(account, syncState, ordering = false) {
           extrasRow('#/requests', 'Partner requests', requestsDetail((syncState.requests || []).length))),
         ordering ? null : h('form', { class: 'add-partner' }, field('Add a partner', 'partner', { placeholder: 'Their username', required: true }),
           waitButton({ class: 'btn', type: 'submit', text: 'Add' }, 'addPartner', 'Adding'), h('p', { class: 'error', role: 'alert' }))),
-      h('section', null,
-        hasPending() ? h('p', { class: 'muted', text: "Some checkmarks haven't synced yet. Signing out now removes them from this phone." }) : null,
-        waitButton({ type: 'button', class: 'btn signout', text: 'Sign out' }, 'signout', 'Signing out')),
+      signOutSection(),
     ];
   }
   return [
     syncState.status === 'signed-out-expired'
       ? h('p', { class: 'notice', text: 'You were signed out. Sign in again to keep syncing; your checkmarks on this phone are safe.' }) : null,
+    hadOldAccount()
+      ? h('p', { class: 'notice moved-note', text: "Accounts have moved to a faster home. Sign in below with Google or an email to keep syncing. Your checkmarks on this phone come with you, and you can bring over your old account's after." }) : null,
     h('section', null, h('h2', { text: 'Optional account' }),
-      h('p', { class: 'muted', text: "An account backs up your checkmarks and lets reading partners see them. You don't need one to use the plan." })),
-    h('form', { class: 'signin' }, h('h3', { text: 'Sign in' }), field('Username', 'username', { required: true }), pinField('PIN', 'pin'),
+      h('p', { class: 'muted', text: "An account backs up your checkmarks and lets reading partners see them. You don't need one to use the plan." }),
+      h('div', { class: 'actions google' }, waitButton({ type: 'button', class: 'btn google-signin', text: 'Continue with Google' }, 'google', 'Opening Google')),
+      h('p', { class: 'error google-error', role: 'alert' })),
+    h('form', { class: 'signin' }, h('h3', { text: 'Sign in with email' }),
+      field('Email', 'email', { type: 'email', inputmode: 'email', autocomplete: 'email', required: true }),
+      field('Password', 'password', { type: 'password', autocomplete: 'current-password', required: true }),
       h('div', { class: 'actions' }, waitButton({ class: 'btn primary', type: 'submit', text: 'Sign in' }, 'signin', 'Signing in'),
-        HELP_EMAIL ? h('a', { class: 'forgot', href: forgotHref(''), text: 'Forgot your PIN?' }) : null),
-      h('p', { class: 'error', role: 'alert' })),
-    h('form', { class: 'signup' }, h('h3', { text: 'Create an account' }), field('Username', 'username', { required: true }),
-      pinField('PIN (4–8 digits)', 'pin'), pinField('PIN again', 'pin2'),
-      h('p', { class: 'disclaimer' }, h('b', { text: '✧Disclaimer✧' }),
-        " This is a small, free app. Not a bank with top tier encryption. Choose a PIN you don't use everywhere else."),
+        waitButton({ type: 'button', class: 'text-btn forgot', text: 'Forgot your password?' }, 'forgot', 'Sending')),
+      h('p', { class: 'error', role: 'alert' }),
+      h('p', { class: 'muted reset-note', role: 'status' })),
+    h('form', { class: 'signup' }, h('h3', { text: 'Create an account' }),
+      field('Email', 'email', { type: 'email', inputmode: 'email', autocomplete: 'email', required: true }),
+      field('Password (6 or more characters)', 'password', { type: 'password', autocomplete: 'new-password', minlength: '6', required: true }),
+      h('p', { class: 'muted signup-note', text: "Your email is never shown to anyone. You'll pick a username next." }),
       h('div', { class: 'actions' }, waitButton({ class: 'btn', type: 'submit', text: 'Create account' }, 'signup', 'Creating account')),
       h('p', { class: 'error', role: 'alert' })),
   ];
@@ -1272,23 +1323,36 @@ function showError(form, res) {
 async function handleSubmit(form) {
   const data = Object.fromEntries(new FormData(form));
   const button = form.querySelector('button[type="submit"]');
-  if (form.classList.contains('signup') && data.pin !== data.pin2) {
-    form.querySelector('.error').textContent = "The two PINs don't match.";
-    return;
-  }
+  const is = name => form.classList.contains(name);
   const res = await whileWaiting(button, () => {
-    if (form.classList.contains('signin')) return signIn(data.username, data.pin);
-    if (form.classList.contains('signup')) return signUp(data.username, data.pin);
+    if (is('signin')) return signIn(data.email, data.password);
+    if (is('signup')) return signUp(data.email, data.password);
+    if (is('username')) return chooseUsername(data.username);
+    if (is('bring-over')) return bringOver(data.oldUsername, data.oldPin);
     return addPartner(data.partner);
   });
-  if (res.ok && form.classList.contains('add-partner') && getAccount()) forgetDismissed(getAccount().username, data.partner);
+  if (res.ok && is('add-partner') && getAccount()) forgetDismissed(getAccount().username, data.partner);
+  if (res.ok && is('bring-over')) {
+    const partners = res.partners && res.partners.length ? ` Your old partners were ${res.partners.join(', ')}: add them again below.` : '';
+    broughtOverNote = `Brought over ${plural(res.count, 'checkmark')}.${partners}`;
+  }
   if (res.ok) render();
   else showError(form, res);
 }
 
+// "Forgot your password?": Firebase emails a link (it says the same whether or not there's an account).
+async function sendReset(button) {
+  const form = button.closest('form');
+  const email = form.querySelector('input[name="email"]').value;
+  const res = await whileWaiting(button, () => resetPassword(email));
+  form.querySelector('.error').textContent = res.ok ? '' : (ERROR_MESSAGES[res.error] || ERROR_MESSAGES.network);
+  form.querySelector('.reset-note').textContent = res.ok ? `If there's an account for ${email.trim()}, a link to reset its password is on its way.` : '';
+}
+
 // Opening the Account tab or the requests page fetches fresh partners and requests.
 function screenOpened(name) {
-  if (!['account', 'requests'].includes(name) || !syncEnabled() || !getAccount()) return null;
+  if (!['account', 'requests'].includes(name) || !syncEnabled()) return null;
+  if (!readyAccount()) { loadCloud(); return null; } // ready for "Continue with Google" to open straight away
   return syncNow();
 }
 
@@ -1341,7 +1405,17 @@ function boot() {
     if (dismiss && account) { dismissRequest(account.username, dismiss.dataset.dismiss); return render(); }
     if (e.target.closest('.undismiss') && account) { forgetDismissed(account.username); return render(); }
     const signout = e.target.closest('.signout');
-    if (signout) return whileWaiting(signout, signOut).then(render);
+    if (signout) { broughtOverNote = null; return whileWaiting(signout, signOut).then(render); }
+    const google = e.target.closest('.google-signin');
+    if (google) {
+      return whileWaiting(google, signInWithGoogle).then(res => {
+        if (res.ok) return render();
+        if (res.error !== 'popup_closed') showError(google.closest('section'), res);
+        return undefined;
+      });
+    }
+    const forgot = e.target.closest('.forgot');
+    if (forgot) return sendReset(forgot);
     const share = e.target.closest('.share-app');
     if (share) return shareApp(share);
     if (e.target.closest('.print-now')) return window.print();
@@ -1360,11 +1434,6 @@ function boot() {
     if (['showLinks', 'bibleApp', 'hideBehind', 'ntOnly'].includes(e.target.name)) saveSettings({ [e.target.name]: e.target.checked });
     else return;
     render();
-  });
-  app.addEventListener('input', e => {
-    const form = e.target.closest('form.signin');
-    const forgot = form && form.querySelector('a.forgot');
-    if (forgot && e.target.name === 'username') forgot.href = forgotHref(e.target.value.trim());
   });
   app.addEventListener('submit', e => {
     e.preventDefault();
@@ -1394,7 +1463,7 @@ function boot() {
   window.addEventListener('appinstalled', () => { deferredInstall = null; render(); });
 
   render();
-  if (syncEnabled() && getAccount()) syncNow();
+  if (readyAccount()) syncNow();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js').catch(() => {});
 }
 

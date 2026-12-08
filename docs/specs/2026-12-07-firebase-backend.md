@@ -1,6 +1,6 @@
 # Moving accounts from the Google Sheet to Firebase
 
-Decided with Seth on 2026-12-07. Status: planned, waiting on the Firebase project.
+Decided with Seth on 2026-12-07. Status: built on the `build` branch (project "dailytogetherbibleapp"); waiting on the security rules and a real-device try before pushing.
 
 ## Why
 

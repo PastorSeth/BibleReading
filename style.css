@@ -172,6 +172,16 @@ details[open] summary .count { color: var(--ink); font-weight: 700; }
 /* ---------- Account and settings ---------- */
 .account section { margin-top: 8px; }
 .account form { border-top: 2px solid var(--ink); padding: 18px 0 8px; margin-top: 24px; }
+/* Accounts: Google first, then email; a username step; changing the username tucked in a disclosure. */
+.actions.google { margin-top: 14px; }
+.google-signin { min-width: 220px; }
+.account .signed-in-as { font-size: 15px; margin-top: 2px; }
+.account .signup-note, .account .hint { font-size: 15px; margin: 0 0 14px; }
+.reset-note { font-size: 15px; margin-top: 10px; }
+.reset-note:empty { display: none; }
+details.rename { margin-top: 10px; }
+details.rename summary { cursor: pointer; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; width: fit-content; }
+.account details.rename form { border-top: 0; margin-top: 10px; padding-top: 0; }
 .field { display: grid; gap: 6px; margin-bottom: 14px; font-size: 15px; color: var(--ink-2); }
 .field input, .field select { font: inherit; font-size: 17px; color: var(--ink); background: var(--field); border: 2px solid var(--ink); border-radius: 0; padding: 10px 12px; width: 100%; -webkit-appearance: none; appearance: none; }
 .field select { background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%); background-position: calc(100% - 20px) 50%, calc(100% - 14px) 50%; background-size: 6px 6px; background-repeat: no-repeat; padding-right: 36px; }
@@ -196,8 +206,6 @@ details[open] summary .count { color: var(--ink); font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .wait i { animation: none; } .wait i:first-child { background: currentColor; } }
 .text-btn { font: inherit; font-size: 15px; color: var(--ink); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 6px; }
 .forgot { font-size: 15px; }
-.disclaimer { font-size: 15px; color: var(--ink-2); margin: 2px 0 14px; padding: 10px 12px; border: 1.5px dashed var(--ink-2); }
-.disclaimer b { color: var(--ink); }
 .error { color: var(--ot); font-size: 15px; margin-top: 10px; min-height: 1em; }
 .error:empty { display: none; }
 .notice { margin-top: 18px; padding: 12px 14px; border: 2px solid var(--ink); }
