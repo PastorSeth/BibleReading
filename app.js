@@ -5,8 +5,8 @@
    as text, never as HTML.
    ============================================================ */
 
-const APP_NAME = 'DailyTogether Bible App'; // the plan it follows is the M260
-const APP_SHORT = 'DailyTogether'; // the short name, where space is tight
+const APP_NAME = 'Daily Together Bible App'; // the plan it follows is the M260
+const APP_SHORT = 'Daily Together'; // the short name in plain text (on screen it's the italic wordmark, no space)
 // The short name as shown on screen: "Daily" upright, "Together" in italics.
 const wordmark = () => h('span', { class: 'wordmark' }, 'Daily', h('i', { text: 'Together' }));
 const PATTERNS = ['pat-dots', 'pat-diag', 'pat-lines'];

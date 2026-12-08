@@ -1,6 +1,6 @@
 {
-  "name": "DailyTogether Bible App",
-  "short_name": "DailyTogether",
+  "name": "Daily Together Bible App",
+  "short_name": "Daily Together",
   "description": "Today's readings for the yearly plan, your checkmarks, and your reading partners'.",
   "start_url": "./",
   "scope": "./",
