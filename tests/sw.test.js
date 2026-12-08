@@ -3,7 +3,7 @@ test('sw: app shell lists every app file', async () => {
   assert(/const CACHE_NAME = 'bible-reading-2027-v\d+';/.test(sw), 'CACHE_NAME is versioned');
   ['./', 'index.html', 'style.css', 'readings.js', 'plan.js', 'links.js', 'store.js', 'sync-config.js', 'sync.js', 'cloud.js',
     'app.js', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
-    'fonts/AlegreyaSans-Regular.woff2', 'fonts/AlegreyaSans-Bold.woff2', 'fonts/Vollkorn-Bold.woff2',
+    'fonts/AlegreyaSans-Regular.woff2', 'fonts/AlegreyaSans-Bold.woff2', 'fonts/AlegreyaSans-Italic.woff2', 'fonts/Vollkorn-Bold.woff2',
     'gospel.js', 'week-done.js', 'fonts/biro-script.otf']
     .forEach(f => assert(sw.includes(`'${f}'`), `service worker should cache ${f}`));
 });
@@ -83,4 +83,9 @@ test('type: big type is Vollkorn, small text is Alegreya Sans', async () => {
   ['h1', 'h2', '.ref', '.track'].forEach(sel => assertEqual(getComputedStyle(d.querySelector(sel)).fontVariantNumeric, 'lining-nums',
     `${sel} should use standard numbers so "Psalm 11" can't read as "Psalm II"`));
   f.remove();
+});
+
+test('sw: the wordmark has a real italic, not a slanted regular', async () => {
+  const css = await (await fetch('../style.css')).text();
+  assert(/@font-face\s*{[^}]*AlegreyaSans-Italic\.woff2[^}]*font-style:\s*italic/.test(css), 'an italic @font-face for Alegreya Sans');
 });

@@ -12,7 +12,7 @@
    straight to the network.
    ============================================================ */
 
-const CACHE_NAME = 'bible-reading-2027-v70';
+const CACHE_NAME = 'bible-reading-2027-v71';
 
 const APP_SHELL = [
   './',
@@ -34,6 +34,7 @@ const APP_SHELL = [
   'icons/apple-touch-icon.png',
   'fonts/AlegreyaSans-Regular.woff2',
   'fonts/AlegreyaSans-Bold.woff2',
+  'fonts/AlegreyaSans-Italic.woff2',
   'fonts/Vollkorn-Bold.woff2',
   'fonts/biro-script.otf',
 ];

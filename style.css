@@ -14,6 +14,12 @@
   src: url('fonts/AlegreyaSans-Bold.woff2') format('woff2');
   font-weight: 700; font-style: normal; font-display: swap;
 }
+/* Only for the wordmark's italic "Together". */
+@font-face {
+  font-family: 'Alegreya Sans';
+  src: url('fonts/AlegreyaSans-Italic.woff2') format('woff2');
+  font-weight: 400; font-style: italic; font-display: swap;
+}
 /* Biró Script (ingoFonts, Ingo Zimmermann), used with permission: the
    handwriting in the Gospel bridge drawing. */
 @font-face {
