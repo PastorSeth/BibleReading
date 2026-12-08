@@ -5,6 +5,8 @@
    as text, never as HTML.
    ============================================================ */
 
+const APP_NAME = 'DailyTogether Bible App'; // the plan it follows is the M260
+const APP_SHORT = 'DailyTogether'; // the short name, where space is tight
 const PATTERNS = ['pat-dots', 'pat-diag', 'pat-lines'];
 const READING_DAYS = 260; // a "reading" in counts the person sees = one day's set of passages
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -174,7 +176,7 @@ function topBar(syncState) {
   } else if (status === 'signed-out-expired') {
     marker = h('a', { class: 'sync', href: '#/account' }, 'Please sign in again');
   }
-  return h('div', { class: 'bar' }, h('span', { text: 'Bible Reading' }), marker);
+  return h('div', { class: 'bar' }, h('span', { text: APP_SHORT }), marker);
 }
 
 // opts.when: which day an earlier reading is from ("Monday’s reading"), after the track name;
@@ -635,7 +637,7 @@ function renderPlan(year, now, progress, settings = {}) {
   const years = [];
   for (let y = FIRST_YEAR; y <= lastYear; y++) years.push(y);
   return h('div', { class: 'screen' },
-    h('header', null, h('div', { class: 'bar' }, h('span', { text: 'Bible Reading' })),
+    h('header', null, h('div', { class: 'bar' }, h('span', { text: APP_SHORT })),
       h('h1', { text: 'The M260 Plan' }),
       h('p', { class: 'seq', text: `${READING_DAYS} readings, Monday to Friday, ${planRange(year)}.` }),
       years.length > 1 ? h('nav', { class: 'years', 'aria-label': 'Years' }, years.map(y =>
@@ -870,7 +872,7 @@ async function shareApp(button, nav = navigator, loc = location) {
   const note = button.closest('section').querySelector('.share-note');
   try {
     if (nav.share) {
-      await nav.share({ title: 'Bible Reading', text: 'A daily Bible reading plan I use. Have a look:', url });
+      await nav.share({ title: APP_NAME, text: 'A daily Bible reading plan I use. Have a look:', url });
       return;
     }
     await nav.clipboard.writeText(url);
@@ -922,7 +924,7 @@ function extrasRow(href, title, detail) {
 function renderExtras(now) {
   const year = currentYear(now);
   return h('div', { class: 'screen' },
-    h('header', null, h('div', { class: 'bar' }, h('span', { text: 'Bible Reading' })), h('h1', { text: 'Extras' })),
+    h('header', null, h('div', { class: 'bar' }, h('span', { text: APP_SHORT })), h('h1', { text: 'Extras' })),
     h('main', { class: 'extras' },
       h('nav', { class: 'extras-menu', 'aria-label': 'Extras' },
         extrasRow('#/about', 'About this reading plan', 'Where the readings come from and how the year works.'),
@@ -1236,7 +1238,7 @@ function render() {
   const previewing = /[?&]date=/.test(location.search);
   const screen = screens[route.name]();
   // The page title names a saved PDF of the printable plan.
-  document.title = route.name === 'print' ? `M260 ${route.year || currentYear(now)} Bible Reading Plan` : 'Bible Reading';
+  document.title = route.name === 'print' ? `M260 ${route.year || currentYear(now)} Bible Reading Plan` : APP_NAME;
   if (route.name === 'today') {
     const prompt = installPrompt(installEnv());
     if (prompt) screen.querySelector('header').after(prompt);

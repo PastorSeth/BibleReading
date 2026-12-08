@@ -36,7 +36,7 @@ test('app: today on a reading day', () => {
   const el = renderToday(new Date(2027, 0, 4, 8), {}, SETTINGS, NO_SYNC);
   const text = el.textContent;
   ['Monday, January 4', 'Week 1, day 1', 'Luke 1', 'Genesis 1', 'Psalm 1'].forEach(s => assertIncludes(text, s));
-  assertEqual(el.querySelector('.bar span').textContent, 'Bible Reading');
+  assertEqual(el.querySelector('.bar span').textContent, 'DailyTogether');
   assert(!/memory/i.test(text), 'no memory verse');
   const ticks = el.querySelectorAll('button.tick');
   assertEqual(ticks.length, 3);
@@ -1015,4 +1015,16 @@ test('year: the riffle shows each day’s New or Old Testament reading, picked a
   let i = 0;
   assertEqual(riffleRefs(order, 2027, false, () => coin[i++]), [refOf(1, 1, 0), refOf(1, 2, 1), refOf(2, 5, 1)]);
   assertEqual(riffleRefs(order, 2027, true, () => 0.9), [refOf(1, 1, 0), refOf(1, 2, 0), refOf(2, 5, 0)], 'New Testament only: always the New Testament');
+});
+
+test('app: the app is DailyTogether Bible App, or DailyTogether for short', async () => {
+  assertEqual([APP_NAME, APP_SHORT], ['DailyTogether Bible App', 'DailyTogether']);
+  assertEqual(renderExtras(new Date(2027, 0, 6)).querySelector('.bar span').textContent, 'DailyTogether', 'the small header uses the short name');
+  const html = await (await fetch('../index.html')).text();
+  assertIncludes(html, '<title>DailyTogether Bible App</title>');
+  assertIncludes(html, '<meta name="apple-mobile-web-app-title" content="DailyTogether">');
+  let shared = null;
+  const box = h('section', null, h('button'), h('p', { class: 'share-note' }));
+  await shareApp(box.querySelector('button'), { share: async d => { shared = d; } }, { origin: 'https://example.test', pathname: '/' });
+  assertEqual(shared.title, APP_NAME);
 });

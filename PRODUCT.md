@@ -63,7 +63,7 @@ The plan was made by someone who couldn't stick with other plans, and the app fo
 
 ## Brand Commitments
 
-The app is called **DailyTogether Bible App** (confirmed by Seth 2026-12-07; its Firebase project is "dailytogetherbibleapp", and a .bible domain is planned). The app still shows "Bible Reading" in its title, header and install name; changing those over is still to do. The plan it follows is **the M260** (on the Plan tab, "The M260 Plan"; printed, "M260 <year> Bible Reading Plan"). Nothing else is committed.
+The app is called **DailyTogether Bible App** (confirmed by Seth 2026-12-07; its Firebase project is "dailytogetherbibleapp", and a .bible domain is planned). **DailyTogether** is the short name, used where space is tight (the small header on each screen, the home-screen label); the full name is the browser tab title, the install name and the share title. Renamed in the app 2026-12-07. The plan it follows is **the M260** (on the Plan tab, "The M260 Plan"; printed, "M260 <year> Bible Reading Plan"). Nothing else is committed.
 
 ## Evidence on Hand
 
