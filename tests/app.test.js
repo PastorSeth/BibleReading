@@ -1020,6 +1020,7 @@ test('year: the riffle shows each day’s New or Old Testament reading, picked a
 test('app: the app is DailyTogether Bible App, or DailyTogether for short', async () => {
   assertEqual([APP_NAME, APP_SHORT], ['DailyTogether Bible App', 'DailyTogether']);
   assertEqual(renderExtras(new Date(2027, 0, 6)).querySelector('.bar span').textContent, 'DailyTogether', 'the small header uses the short name');
+  assertEqual(renderExtras(new Date(2027, 0, 6)).querySelector('.bar .wordmark i').textContent, 'Together', '"Together" is in italics');
   const html = await (await fetch('../index.html')).text();
   assertIncludes(html, '<title>DailyTogether Bible App</title>');
   assertIncludes(html, '<meta name="apple-mobile-web-app-title" content="DailyTogether">');

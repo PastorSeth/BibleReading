@@ -7,6 +7,8 @@
 
 const APP_NAME = 'DailyTogether Bible App'; // the plan it follows is the M260
 const APP_SHORT = 'DailyTogether'; // the short name, where space is tight
+// The short name as shown on screen: "Daily" upright, "Together" in italics.
+const wordmark = () => h('span', { class: 'wordmark' }, 'Daily', h('i', { text: 'Together' }));
 const PATTERNS = ['pat-dots', 'pat-diag', 'pat-lines'];
 const READING_DAYS = 260; // a "reading" in counts the person sees = one day's set of passages
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -176,7 +178,7 @@ function topBar(syncState) {
   } else if (status === 'signed-out-expired') {
     marker = h('a', { class: 'sync', href: '#/account' }, 'Please sign in again');
   }
-  return h('div', { class: 'bar' }, h('span', { text: APP_SHORT }), marker);
+  return h('div', { class: 'bar' }, wordmark(), marker);
 }
 
 // opts.when: which day an earlier reading is from ("Monday’s reading"), after the track name;
@@ -637,7 +639,7 @@ function renderPlan(year, now, progress, settings = {}) {
   const years = [];
   for (let y = FIRST_YEAR; y <= lastYear; y++) years.push(y);
   return h('div', { class: 'screen' },
-    h('header', null, h('div', { class: 'bar' }, h('span', { text: APP_SHORT })),
+    h('header', null, h('div', { class: 'bar' }, wordmark()),
       h('h1', { text: 'The M260 Plan' }),
       h('p', { class: 'seq', text: `${READING_DAYS} readings, Monday to Friday, ${planRange(year)}.` }),
       years.length > 1 ? h('nav', { class: 'years', 'aria-label': 'Years' }, years.map(y =>
@@ -924,7 +926,7 @@ function extrasRow(href, title, detail) {
 function renderExtras(now) {
   const year = currentYear(now);
   return h('div', { class: 'screen' },
-    h('header', null, h('div', { class: 'bar' }, h('span', { text: APP_SHORT })), h('h1', { text: 'Extras' })),
+    h('header', null, h('div', { class: 'bar' }, wordmark()), h('h1', { text: 'Extras' })),
     h('main', { class: 'extras' },
       h('nav', { class: 'extras-menu', 'aria-label': 'Extras' },
         extrasRow('#/about', 'About this reading plan', 'Where the readings come from and how the year works.'),
