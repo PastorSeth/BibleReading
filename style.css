@@ -14,10 +14,15 @@
   src: url('fonts/AlegreyaSans-Bold.woff2') format('woff2');
   font-weight: 700; font-style: normal; font-display: swap;
 }
-/* Only for the wordmark's italic "Together". */
+/* Vollkorn Regular and Italic: only for the Daily*Together* wordmark. */
 @font-face {
-  font-family: 'Alegreya Sans';
-  src: url('fonts/AlegreyaSans-Italic.woff2') format('woff2');
+  font-family: 'Vollkorn';
+  src: url('fonts/Vollkorn-Regular.woff2') format('woff2');
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'Vollkorn';
+  src: url('fonts/Vollkorn-Italic.woff2') format('woff2');
   font-weight: 400; font-style: italic; font-display: swap;
 }
 /* Biró Script (ingoFonts, Ingo Zimmermann), used with permission: the
@@ -56,6 +61,8 @@ a { color: var(--ink); text-underline-offset: 3px; text-decoration-thickness: 1.
 .screen { flex: 1; display: flex; flex-direction: column; }
 header { padding: max(16px, env(safe-area-inset-top)) 20px 0; }
 .bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 15px; color: var(--ink-2); min-height: 22px; }
+/* The wordmark: Daily*Together* in regular Vollkorn, a quiet name rather than a caption. */
+.wordmark { font-family: var(--display); font-size: 19px; font-weight: 400; color: var(--ink); line-height: 1.2; }
 .sync { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); }
 .sync svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; }
 h1 { font-family: var(--display); font-size: 32px; font-weight: 700; letter-spacing: -.005em; line-height: 1.1; margin-top: 22px; text-wrap: balance; }

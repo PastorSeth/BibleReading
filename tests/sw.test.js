@@ -3,7 +3,7 @@ test('sw: app shell lists every app file', async () => {
   assert(/const CACHE_NAME = 'bible-reading-2027-v\d+';/.test(sw), 'CACHE_NAME is versioned');
   ['./', 'index.html', 'style.css', 'readings.js', 'plan.js', 'links.js', 'store.js', 'sync-config.js', 'sync.js', 'cloud.js',
     'app.js', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
-    'fonts/AlegreyaSans-Regular.woff2', 'fonts/AlegreyaSans-Bold.woff2', 'fonts/AlegreyaSans-Italic.woff2', 'fonts/Vollkorn-Bold.woff2',
+    'fonts/AlegreyaSans-Regular.woff2', 'fonts/AlegreyaSans-Bold.woff2', 'fonts/Vollkorn-Bold.woff2', 'fonts/Vollkorn-Regular.woff2', 'fonts/Vollkorn-Italic.woff2',
     'gospel.js', 'week-done.js', 'fonts/biro-script.otf']
     .forEach(f => assert(sw.includes(`'${f}'`), `service worker should cache ${f}`));
 });
@@ -85,7 +85,12 @@ test('type: big type is Vollkorn, small text is Alegreya Sans', async () => {
   f.remove();
 });
 
-test('sw: the wordmark has a real italic, not a slanted regular', async () => {
+test('sw: the wordmark is Vollkorn Regular with a real Vollkorn Italic', async () => {
   const css = await (await fetch('../style.css')).text();
-  assert(/@font-face\s*{[^}]*AlegreyaSans-Italic\.woff2[^}]*font-style:\s*italic/.test(css), 'an italic @font-face for Alegreya Sans');
+  assert(/@font-face\s*{[^}]*Vollkorn-Regular\.woff2[^}]*font-weight:\s*400;\s*font-style:\s*normal/.test(css), 'Vollkorn Regular');
+  assert(/@font-face\s*{[^}]*Vollkorn-Italic\.woff2[^}]*font-weight:\s*400;\s*font-style:\s*italic/.test(css), 'Vollkorn Italic');
+  assert(!/AlegreyaSans-Italic/.test(css), 'the sans italic is no longer needed');
+  const sw = await (await fetch('../service-worker.js')).text();
+  assert(!/AlegreyaSans-Italic/.test(sw), 'and is no longer cached');
+  assert(/\.wordmark\s*{[^}]*font-family:\s*var\(--display\)[^}]*font-size:\s*19px[^}]*font-weight:\s*400[^}]*color:\s*var\(--ink\)/.test(css), 'the wordmark: Vollkorn, 19px, regular, full ink');
 });
