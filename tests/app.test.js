@@ -1121,6 +1121,12 @@ test('books: the info button is off until the setting is on', () => {
   assertEqual(info[0].querySelectorAll('svg').length, 2, 'the outline bubble, and the solid one for pressed');
 });
 
+test('books: no info buttons on the Week view', () => {
+  const week = renderWeek(2027, 2, new Date(2027, 0, 11, 8), {}, INTROS, NO_SYNC);
+  assert(week.querySelectorAll('.readings li').length > 0, 'the week has its readings');
+  assertEqual(week.querySelectorAll('.info').length, 0);
+});
+
 test('books: on the weekend the info buttons move to the headings, one per book', () => {
   const sat = renderToday(new Date(2027, 0, 16, 9), {}, INTROS, NO_SYNC);
   const groups = [...sat.querySelectorAll('.catch-group')];

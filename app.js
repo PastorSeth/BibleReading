@@ -217,7 +217,8 @@ const showsInfo = (item, settings) => !!(settings && settings.bookIntros) && (it
 
 // opts.when: which day an earlier reading is from ("Monday’s reading"), after the track name;
 // opts.label: a line in place of the track name; opts.more: something under the reference;
-// opts.noInfo: no info button (the weekend list has them on its headings instead).
+// opts.noInfo: no info button (the weekend list has them on its headings instead, and the
+// Week view has none).
 function readingRow(item, done, partners, settings, opts = {}) {
   const links = settings.showLinks
     ? readingLinks(item.ref, { bibleApp: !!settings.bibleApp, android: !!settings.android }).map(l =>
@@ -235,8 +236,8 @@ function readingRow(item, done, partners, settings, opts = {}) {
     book ? bookInfo(book) : null);
 }
 
-function readingList(items, progress, partners, settings) {
-  return h('ul', { class: 'readings' }, items.map(item => readingRow(item, isDone(progress, item.id), partners, settings)));
+function readingList(items, progress, partners, settings, opts = {}) {
+  return h('ul', { class: 'readings' }, items.map(item => readingRow(item, isDone(progress, item.id), partners, settings, opts)));
 }
 
 /* Today's rows. For each reading (New Testament, Old Testament, Psalm/Proverbs),
@@ -658,7 +659,7 @@ function renderWeek(year, week, now, progress, settings, syncState) {
   for (let d = 1; d <= 5; d++) {
     const isToday = today.status === 'reading' && today.year === year && today.week === week && today.weekday === d;
     append(main, h('h2', { text: longDate(dateFor(year, week, d)) + (isToday ? ', today' : '') }),
-      readingList(visible(readingsFor(year, week, d), settings), progress, partners, settings));
+      readingList(visible(readingsFor(year, week, d), settings), progress, partners, settings, { noInfo: true })); // no info buttons on Week
   }
   append(root, main);
   return root;
