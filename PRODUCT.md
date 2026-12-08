@@ -12,8 +12,8 @@ Static HTML/CSS/JS with no build step or dependencies, installable as a PWA and 
 
 ## Users
 
-- **Primary:** Seth (a pastor) and his wife, each reading on their own phone at their own time, and wanting to see each other's progress.
-- **Also:** anyone Seth shares the link with, such as friends, family or church members. It must make sense to someone who opens it with no explanation.
+- **Primary: the general public.** Anyone who finds the app, including strangers who've never met Seth, reading on their own phone at their own time. Seth plans to promote it widely (confirmed by Seth 2026-12-07), so it must make sense to someone who opens it with no explanation, and costs and free-plan limits matter.
+- **Where it started:** Seth (a pastor) and his wife, each reading on their own phone and wanting to see each other's progress, then friends, family and church members he shared the link with.
 - **People who've struggled with reading plans before.** Seth made the M260 after struggling, with ADHD, to find a plan that worked (see the About page). Short readings, a steady weekday pace and weekends to catch up are the point of the plan, not side details. (Confirmed by Seth 2026-12-07.)
 - **Church members and small groups** reading the same plan together, who can add each other as reading partners. (Confirmed by Seth 2026-12-07.)
 
@@ -63,7 +63,7 @@ The plan was made by someone who couldn't stick with other plans, and the app fo
 
 ## Brand Commitments
 
-The app is called **Bible Reading**; the plan it follows is **the M260** (on the Plan tab, "The M260 Plan"; printed, "M260 <year> Bible Reading Plan"). Confirmed by Seth 2026-12-07. Nothing else is committed.
+The app is called **DailyTogether Bible App** (confirmed by Seth 2026-12-07; its Firebase project is "dailytogetherbibleapp", and a .bible domain is planned). The app still shows "Bible Reading" in its title, header and install name; changing those over is still to do. The plan it follows is **the M260** (on the Plan tab, "The M260 Plan"; printed, "M260 <year> Bible Reading Plan"). Nothing else is committed.
 
 ## Evidence on Hand
 
