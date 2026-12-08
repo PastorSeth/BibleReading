@@ -237,6 +237,7 @@ A heavy-bordered square you press like a pen.
 - **Primary:** ink fill, paper text. One per form.
 - **Disabled:** 50% opacity.
 - **Text button:** 14px ink, underlined (3px offset), no border; for low-stakes actions like Remove.
+- **Continue with Google:** the signed-out Account page's one primary button, full width, with Google's own four-colour G on a 30px square of Paper at its left and the words centred. The G is Google's mark, kept as Google asks, and the only colour on the page outside the reading inks. Under it, a 15px secondary line: "Signs you in, or makes your account if you're new." Email waits behind a full-width outline "Use email instead" button, which opens one form (Email, Password, a note for new people, then Sign in and Create account side by side as equal outline buttons, and Forgot your password? under them).
 
 ### Inputs / Fields
 - **Style:** Field White fill, 2px ink border, square, 10px by 12px padding, 17px ink text; label above at 14px secondary ink.

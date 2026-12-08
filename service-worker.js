@@ -12,7 +12,7 @@
    straight to the network.
    ============================================================ */
 
-const CACHE_NAME = 'bible-reading-2027-v73';
+const CACHE_NAME = 'bible-reading-2027-v74';
 
 const APP_SHELL = [
   './',

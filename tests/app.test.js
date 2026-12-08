@@ -180,18 +180,59 @@ test('app: account hidden when sync off', () => withEndpoint('', '', () => {
   assert(el.querySelector('input[name="showLinks"]'), 'link switch is always there');
 }));
 
-test('app: account forms when sync on: Google, or email and password', () => withEndpoint('https://example.test/exec', '', () => {
-  const el = renderAccount(SETTINGS, null, NO_SYNC);
-  assertEqual(el.querySelector('button.google-signin').textContent, 'Continue with Google');
-  const signin = el.querySelector('form.signin');
-  assertEqual(signin.querySelector('input[name="email"]').getAttribute('type'), 'email');
-  assertEqual(signin.querySelector('input[name="email"]').getAttribute('autocomplete'), 'email');
-  assertEqual(signin.querySelector('input[name="password"]').getAttribute('autocomplete'), 'current-password');
-  assertEqual(signin.querySelector('button.forgot').textContent, 'Forgot your password?');
-  const signup = el.querySelector('form.signup');
-  assertEqual(signup.querySelector('input[name="password"]').getAttribute('autocomplete'), 'new-password');
-  assertEqual(signup.querySelector('input[name="password"]').getAttribute('minlength'), '6');
+// Renders the signed-out Account page with "Use email instead" opened (or not).
+function withEmailOpen(open, fn) {
+  const saved = emailOpen;
+  emailOpen = open;
+  try { return fn(); } finally { emailOpen = saved; }
+}
+
+test('app: signed out, Google comes first and email waits behind a button', () => withEndpoint('https://example.test/exec', '', () => {
+  const el = withEmailOpen(false, () => renderAccount(SETTINGS, null, NO_SYNC));
+  const google = el.querySelector('button.google-signin');
+  assertEqual(google.textContent, 'Continue with Google');
+  assert(google.classList.contains('primary'), 'the one solid button');
+  assert(google.querySelector('.g-mark svg'), "with Google's G");
+  assertEqual(el.querySelectorAll('.btn.primary').length, 1);
+  assertEqual(el.querySelector('.g-note').textContent, "Signs you in, or makes your account if you're new.");
+  const use = el.querySelector('button.use-email');
+  assertEqual([use.textContent, use.getAttribute('aria-expanded')], ['Use email instead', 'false']);
+  assertEqual(el.querySelectorAll('input[name="email"], input[name="password"]').length, 0, 'no email boxes until asked');
   assertEqual(el.querySelectorAll('input[name="pin"]').length, 0, 'no PINs any more');
+}));
+
+test('app: "Use email instead" opens one form that signs in or makes an account', () => withEndpoint('https://example.test/exec', '', () => {
+  const el = withEmailOpen(true, () => renderAccount(SETTINGS, null, NO_SYNC));
+  const use = el.querySelector('button.use-email');
+  assertEqual([use.textContent, use.getAttribute('aria-expanded'), use.getAttribute('aria-controls')], ['Hide email', 'true', 'email-signin']);
+  const form = el.querySelector('form#email-signin.email-signin');
+  assertEqual(el.querySelectorAll('form.email-signin').length, 1, 'one email form');
+  assertEqual(form.querySelector('input[name="email"]').getAttribute('type'), 'email');
+  assertEqual(form.querySelector('input[name="email"]').getAttribute('autocomplete'), 'email');
+  assertEqual(form.querySelector('input[name="password"]').getAttribute('autocomplete'), 'current-password');
+  assertEqual(form.querySelector('input[name="password"]').getAttribute('minlength'), '6');
+  assertEqual([...form.querySelectorAll('button[type="submit"]')].map(b => [b.textContent, b.value]), [['Sign in', 'signin'], ['Create account', 'signup']]);
+  assertEqual(form.querySelector('button.forgot').textContent, 'Forgot your password?');
+  assertEqual(form.querySelectorAll('.btn.primary').length, 0, 'Google keeps the one solid button');
+}));
+
+test('app: the email form signs in or makes an account, by the button pressed', () => withFakeCloud(async fake => {
+  fake.makeAccount('anna@example.test', 'secret1', 'Anna');
+  const form = withEmailOpen(true, () => renderAccount(SETTINGS, null, NO_SYNC)).querySelector('form.email-signin');
+  const [signInBtn, createBtn] = form.querySelectorAll('button[type="submit"]');
+  form.querySelector('input[name="email"]').value = 'new@example.test';
+  form.querySelector('input[name="password"]').value = 'secret1';
+  await handleSubmit(form, signInBtn);
+  assertEqual(fake.calls.includes('signIn'), true);
+  assertEqual(form.querySelector('.error').textContent, "That email and password don't match. New here? Tap Create account instead.");
+  await handleSubmit(form, createBtn);
+  assertEqual(fake.calls.includes('signUp'), true);
+  assertEqual(getAccount().email, 'new@example.test');
+  assertEqual([signInBtn.disabled, createBtn.disabled], [false, false], 'both usable again after');
+  await signOut();
+  form.querySelector('input[name="email"]').value = 'anna@example.test';
+  await handleSubmit(form); // Enter: the first button, Sign in
+  assertEqual(getAccount().username, 'Anna');
 }));
 
 test('app: an account from the Google Sheet days gets a note about the move', () => withCleanStore(() => withEndpoint('https://example.test/exec', '', () => {
@@ -207,7 +248,7 @@ test('app: after signing in, the first step is picking a username', () => withCl
   assertEqual(form.querySelector('input[name="username"]').getAttribute('autocomplete'), 'username');
   assertIncludes(el.textContent, 'Pick a username');
   assertIncludes(el.textContent, 'seth@example.test');
-  assertEqual(el.querySelectorAll('form.add-partner, form.signin').length, 0, 'no partners until there is a username');
+  assertEqual(el.querySelectorAll('form.add-partner, form.email-signin, .google-signin').length, 0, 'no partners until there is a username');
   assert(el.querySelector('button.signout'), 'can still sign out');
 })));
 
@@ -300,11 +341,11 @@ test('app: catch-up lists the newest week first, days in order within a week', (
     'H2 Week 1', 'H3 Monday, January 4', 'H3 Tuesday, January 5', 'H3 Wednesday, January 6', 'H3 Thursday, January 7', 'H3 Friday, January 8']);
 });
 
-test('app: sign-up says the email stays private and a username comes next', () => withEndpoint('https://example.test/exec', '', () => {
-  const form = renderAccount(SETTINGS, null, NO_SYNC).querySelector('form.signup');
+test('app: the email form says the email stays private and a username comes next', () => withEndpoint('https://example.test/exec', '', () => {
+  const form = withEmailOpen(true, () => renderAccount(SETTINGS, null, NO_SYNC)).querySelector('form.email-signin');
   const note = form.querySelector('.signup-note');
-  assertEqual(note.textContent, "Your email is never shown to anyone. You'll pick a username next.");
-  assert(note.compareDocumentPosition(form.querySelector('button[type="submit"]')) & Node.DOCUMENT_POSITION_FOLLOWING, 'the note sits above the button');
+  assertEqual(note.textContent, "New here? Use a password of 6 or more characters, then tap Create account. You'll pick a username next. Your email is never shown to anyone.");
+  assert(note.compareDocumentPosition(form.querySelector('button[type="submit"]')) & Node.DOCUMENT_POSITION_FOLLOWING, 'the note sits above the buttons');
 }));
 
 test('app: reading links use the Android form only on Android', () => {
@@ -527,11 +568,16 @@ test('settings: the Bible App choice sits under the links switch, only while lin
 
 // Buttons that wait on the server say so while they wait.
 test('waiting: every server button says what it is doing', () => withEndpoint('https://example.test/exec', '', () => {
-  const out = renderAccount(SETTINGS, null, NO_SYNC);
+  const out = withEmailOpen(true, () => renderAccount(SETTINGS, null, NO_SYNC));
   const wait = sel => { const b = out.querySelector(sel); return [b.dataset.wait, b.dataset.waitLabel]; };
-  assertEqual(wait('form.signin button[type=submit]'), ['signin', 'Signing in']);
-  assertEqual(wait('form.signup button[type=submit]'), ['signup', 'Creating account']);
+  assertEqual(wait('form.email-signin button[value=signin]'), ['signin', 'Signing in']);
+  assertEqual(wait('form.email-signin button[value=signup]'), ['signup', 'Creating account']);
   assertEqual(wait('button.google-signin'), ['google', 'Opening Google']);
+  const google = out.querySelector('button.google-signin');
+  showWaiting(google, true);
+  assertEqual([google.textContent, !!google.querySelector('.g-mark svg')], ['Opening Google', true], 'the G stays while it waits');
+  showWaiting(google, false);
+  assertEqual(google.textContent, 'Continue with Google');
   const state = { status: 'synced', partners: [partner('Anna')], requests: ['Jo'] };
   const inside = renderAccount(SETTINGS, { uid: 'u1', email: 'seth@example.test', username: 'Seth' }, state);
   const w = sel => { const b = inside.querySelector(sel); return [b.dataset.wait, b.dataset.waitLabel]; };

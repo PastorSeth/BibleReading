@@ -178,9 +178,19 @@ details[open] summary .count { color: var(--ink); font-weight: 700; }
 /* ---------- Account and settings ---------- */
 .account section { margin-top: 8px; }
 .account form { border-top: 2px solid var(--ink); padding: 18px 0 8px; margin-top: 24px; }
-/* Accounts: Google first, then email; a username step; changing the username tucked in a disclosure. */
-.actions.google { margin-top: 14px; }
-.google-signin { min-width: 220px; }
+/* Accounts: Google first (the one solid button, with Google's own G on a square of paper);
+   email behind "Use email instead", one form with Sign in and Create account side by side;
+   a username step; changing the username tucked in a disclosure. */
+.google-signin { width: 100%; display: grid; grid-template-columns: 30px 1fr 30px; align-items: center; gap: 8px; padding: 9px; margin-top: 16px; }
+.g-mark { width: 30px; height: 30px; background: var(--paper); display: grid; place-items: center; }
+.g-mark svg { width: 18px; height: 18px; }
+.account .g-note { font-size: 15px; margin-top: 8px; }
+.use-email { width: 100%; margin-top: 22px; }
+.account form.email-signin { border-top: 0; margin-top: 18px; padding: 0; }
+.email-signin .signup-note { margin-top: -4px; }
+.email-signin .two-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.email-signin .forgot-line { margin-top: 10px; }
+.email-signin .forgot-line .text-btn { padding: 4px 0; }
 .account .signed-in-as { font-size: 15px; margin-top: 2px; }
 .account .signup-note, .account .hint { font-size: 15px; margin: 0 0 14px; }
 .reset-note { font-size: 15px; margin-top: 10px; }

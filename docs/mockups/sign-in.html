@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Signing in: three ways to lay out the Account page</title>
+<!-- Mockups only: the signed-out Account page as it is today, and three options that
+     put "Continue with Google" first. Built from the app's own style.css; nothing
+     here signs anyone in. Each phone scrolls on its own. -->
+<link rel="stylesheet" href="../../style.css">
+<style>
+  body { padding: 24px 28px 48px; }
+  .intro { max-width: 760px; margin-bottom: 26px; }
+  .intro h1 { margin-top: 0; }
+  .intro p { margin-top: 8px; color: var(--ink-2); }
+  .options { display: flex; flex-wrap: wrap; gap: 36px 32px; align-items: flex-start; }
+  .option { width: 379px; }
+  .option figcaption { font-size: 15px; color: var(--ink-2); margin-bottom: 8px; }
+  .option figcaption b { color: var(--ink); font-size: 17px; }
+  .phone { width: 379px; height: 816px; overflow-y: auto; border: 2px solid var(--ink); background: var(--paper); display: flex; flex-direction: column; }
+  .phone .screen { min-height: 100%; }
+  .why { margin-top: 12px; font-size: 15px; }
+  .why { list-style: none; padding: 0; }
+  .why li { margin: 4px 0 0; padding-left: 16px; text-indent: -16px; }
+  .why .minus { color: var(--ink-2); }
+
+  /* The new pieces. */
+  .g-btn { width: 100%; display: grid; grid-template-columns: 30px 1fr 30px; align-items: center; padding: 9px 9px; margin-top: 16px; }
+  .g-mark { width: 30px; height: 30px; background: var(--paper); display: grid; place-items: center; }
+  .g-mark svg { width: 18px; height: 18px; }
+  .g-note { font-size: 15px; margin-top: 8px; }
+  .or { display: flex; align-items: center; gap: 12px; margin: 26px 0 16px; font-size: 15px; color: var(--ink-2); }
+  .or::before, .or::after { content: ''; flex: 1; border-top: 1.5px solid var(--rule); }
+  .account .email-form { border-top: 0; margin-top: 0; padding: 0; }
+  .email-form .switch { font-size: 15px; margin-top: 14px; color: var(--ink-2); }
+  .email-form .switch .text-btn { padding: 4px 2px; }
+  .email-form:not(.new) .only-new, .email-form.new .only-old { display: none; }
+  .wide { width: 100%; }
+  .use-email { width: 100%; margin-top: 22px; }
+  .tucked { margin-top: 18px; }
+  .tucked[hidden] { display: none; }
+  .two-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .forgot-line { margin-top: 10px; }
+  .forgot-line .text-btn { padding: 4px 0; }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Signing in: three layouts</h1>
+  <p>Today's Account page, then three options that put Google first. Each phone scrolls on its own, and the links that switch between signing in and creating an account work. Nothing here signs anyone in.</p>
+</div>
+<div class="options" id="options"></div>
+
+<template id="g-mark">
+  <span class="g-mark" aria-hidden="true"><svg viewBox="0 0 48 48">
+    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+  </svg></span>
+</template>
+
+<script>
+const gMark = document.getElementById('g-mark').innerHTML;
+const field = (label, type, cls = '') => `<label class="field ${cls}"><span>${label}</span><input type="${type}" autocomplete="off"></label>`;
+const pageHead = `<header><div class="bar"><span class="wordmark">Daily<i>Together</i></span></div><h1>Account and settings</h1></header>`;
+const intro = `<h2>Optional account</h2><p class="muted">An account backs up your checkmarks and lets reading partners see them. You don't need one to use the plan.</p>`;
+const googleNew = `<button type="button" class="btn primary g-btn">${gMark}<span>Continue with Google</span><span></span></button>
+  <p class="muted g-note">Signs you in, or makes your account if you're new.</p>`;
+const settings = `<section><h2>Settings</h2>
+  <label class="check-field"><input type="checkbox" checked><span>Hide how far behind I am</span></label>
+  <label class="check-field"><input type="checkbox"><span>New Testament only</span></label>
+  <label class="check-field"><input type="checkbox" checked><span>Show links to read online</span></label>
+  <label class="check-field sub"><input type="checkbox"><span>Open them in the YouVersion Bible App</span></label></section>`;
+const tabs = `<nav class="tabs" aria-label="Sections"><a href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="8" cy="12" r="0.9"></circle><circle cx="12" cy="12" r="0.9"></circle><circle cx="16" cy="12" r="0.9"></circle></svg>Extras</a><a href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>Week</a><a href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15"></rect><path d="M4 10h16M9 3v4M15 3v4"></path></svg>Today</a><a href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6"></rect><rect x="14" y="4" width="6" height="6"></rect><rect x="4" y="14" width="6" height="6"></rect><rect x="14" y="14" width="6" height="6"></rect></svg>Plan</a><a href="#" class="on" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4"></circle><path d="M5 20c1.5-3.5 4-5 7-5s5.5 1.5 7 5"></path></svg>Account</a></nav>`;
+
+// One email form that switches between signing in and creating an account.
+const switchingForm = `<form class="email-form" onsubmit="return false">
+  ${field('Email', 'email')}
+  <label class="field"><span class="only-old">Password</span><span class="only-new">Password (6 or more characters)</span><input type="password" autocomplete="off"></label>
+  <p class="muted signup-note only-new">Your email is never shown to anyone. You'll pick a username next.</p>
+  <div class="actions">
+    <button type="button" class="btn only-old">Sign in</button><button type="button" class="text-btn only-old">Forgot your password?</button>
+    <button type="button" class="btn only-new">Create account</button>
+  </div>
+  <p class="switch only-old">New here? <button type="button" class="text-btn" data-switch>Create an account</button></p>
+  <p class="switch only-new">Have an account? <button type="button" class="text-btn" data-switch>Sign in</button></p>
+</form>`;
+
+const options = [
+  {
+    title: 'Today', name: 'As it is now',
+    body: `<section>${intro}<div class="actions google"><button type="button" class="btn google-signin">Continue with Google</button></div></section>
+      <form class="signin" onsubmit="return false"><h3>Sign in with email</h3>${field('Email', 'email')}${field('Password', 'password')}
+        <div class="actions"><button type="button" class="btn primary">Sign in</button><button type="button" class="text-btn">Forgot your password?</button></div></form>
+      <form class="signup" onsubmit="return false"><h3>Create an account</h3>${field('Email', 'email')}${field('Password (6 or more characters)', 'password')}
+        <p class="muted signup-note">Your email is never shown to anyone. You'll pick a username next.</p>
+        <div class="actions"><button type="button" class="btn">Create account</button></div></form>`,
+    why: [['-', 'The only solid button is "Sign in", so the eye goes to email.'], ['-', 'Four input boxes; "Create an account" is at the bottom.']],
+  },
+  {
+    title: 'A', name: 'Google first, one email form',
+    body: `<section>${intro}${googleNew}</section><div class="or">or use email</div>${switchingForm}`,
+    why: [['+', 'Google is the one solid button, with the logo people look for.'], ['+', 'Half the boxes: one form, and "New here? Create an account" switches it.'], ['-', 'Someone new has to notice that link (or use Google).']],
+  },
+  {
+    title: 'B', name: 'Email tucked behind a button',
+    body: `<section>${intro}${googleNew}
+      <button type="button" class="btn use-email" aria-expanded="false" data-reveal>Use email instead</button>
+      <div class="tucked" hidden>${switchingForm}</div></section>`,
+    why: [['+', 'The shortest page: two buttons, then Settings.'], ['+', 'Google can\'t be missed; email is one tap away.'], ['-', 'One more tap for people who prefer email.']],
+  },
+  {
+    title: 'C', name: 'One email form, two buttons',
+    body: `<section>${intro}${googleNew}</section><div class="or">or use email</div>
+      <form class="email-form" onsubmit="return false">${field('Email', 'email')}${field('Password', 'password')}
+        <div class="two-btns"><button type="button" class="btn">Sign in</button><button type="button" class="btn">Create account</button></div>
+        <p class="forgot-line"><button type="button" class="text-btn">Forgot your password?</button></p>
+        <p class="muted signup-note" style="margin-top:6px">New? Use a password of 6 or more characters; you'll pick a username next. Your email is never shown to anyone.</p></form>`,
+    why: [['+', 'Nothing to switch: both choices are always in view.'], ['+', '"Create account" sits beside "Sign in", so new people see it.'], ['-', 'The note under the buttons is a little more to read.']],
+  },
+];
+
+document.getElementById('options').innerHTML = options.map(o => `
+  <figure class="option" id="option-${o.title.toLowerCase()}">
+    <figcaption><b>${o.title}</b>&ensp;${o.name}</figcaption>
+    <div class="phone"><div class="screen">${pageHead}<main class="account">${o.body}${settings}</main>${tabs}</div></div>
+    <ul class="why">${o.why.map(([k, t]) => `<li class="${k === '-' ? 'minus' : ''}">${k === '-' ? '−' : '+'} ${t}</li>`).join('')}</ul>
+  </figure>`).join('');
+
+document.addEventListener('click', e => {
+  const sw = e.target.closest('[data-switch]');
+  if (sw) sw.closest('.email-form').classList.toggle('new');
+  const reveal = e.target.closest('[data-reveal]');
+  if (reveal) {
+    const box = reveal.nextElementSibling;
+    box.hidden = !box.hidden;
+    reveal.setAttribute('aria-expanded', String(!box.hidden));
+    reveal.textContent = box.hidden ? 'Use email instead' : 'Hide email';
+  }
+});
+
+// ?open=1 shows the second step: A switched to creating an account, B's email opened.
+if (new URLSearchParams(location.search).get('open')) {
+  document.querySelector('#option-a [data-switch]').click();
+  document.querySelector('#option-b [data-reveal]').click();
+}
+</script>
+</body>
+</html>

@@ -33,7 +33,7 @@ Seth decided (2026-12-07) not to copy anything from the Google Sheet: Firebase s
 
 ## Screens that change (Account tab)
 
-- Signed out: "Sign in" (email, password, Forgot password?), "Create an account" (email, password), and "Continue with Google". The disclaimer about PINs changes to fit passwords.
+- Signed out: "Continue with Google" first, as the one solid button with Google's G, and "Signs you in, or makes your account if you're new." under it. Email waits behind "Use email instead": one form with Email and Password, then Sign in and Create account side by side, and Forgot your password? (Changed 2026-12-08, after Seth watched a new user miss the Google button: it had been a plain outline button above two full email forms. Mockups: `docs/mockups/sign-in.html`.)
 - First sign-in: a "Pick a username" step (with a taken-name message).
 - Signed in: username and email shown, Change username, partners and requests as now, Sign out.
 

@@ -29,8 +29,8 @@ const ICONS = {
 };
 
 const ERROR_MESSAGES = {
-  bad_credentials: "That email and password don't match. Try again.",
-  email_taken: 'An account already uses that email. Try signing in instead.',
+  bad_credentials: "That email and password don't match. New here? Tap Create account instead.",
+  email_taken: 'An account already uses that email. Tap Sign in instead.',
   bad_email: "That doesn't look like an email address.",
   weak_password: 'Use at least 6 characters.',
   too_many: 'Too many tries. Wait a few minutes, then try again.',
@@ -50,6 +50,7 @@ const ERROR_MESSAGES = {
 let selectedPartner = 0;
 let confirmingCatchUp = false; // the "Catch me up" confirm step is showing
 let reordering = false; // the Account page's "Change order" view is showing
+let emailOpen = false; // signed out: "Use email instead" has opened the email form
 let celebratedWeek = null; // the week whose "all caught up" card has already arrived (so redraws don't replay it)
 let stayOnPage = new Set(); // weekend catch-up readings ticked here: they stay (so they can be unticked) until you leave
 let keptOnToday = {};   // Today's catch-up readings just ticked, by row (0 NT, 1 OT, 2 Psalm/Proverbs): they stay until "Keep catching up"
@@ -78,6 +79,20 @@ function append(el, ...kids) {
     if (kid !== null && kid !== undefined && kid !== false) el.append(kid);
   });
   return el;
+}
+
+// Google's "G", in its own colours (Google's sign-in guidelines ask for it unchanged),
+// on a square of paper inside the ink button.
+const GOOGLE_G = '<path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>'
+  + '<path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>'
+  + '<path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>'
+  + '<path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>';
+
+function googleMark() {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 48 48');
+  svg.innerHTML = GOOGLE_G; // fixed markup above, never user text
+  return h('span', { class: 'g-mark', 'aria-hidden': 'true' }, svg);
 }
 
 function icon(name, cls) {
@@ -687,13 +702,14 @@ function waitMark() {
 
 function showWaiting(button, on) {
   if (on === button.classList.contains('busy')) return;
+  const words = button.querySelector('.btn-label') || button; // a button with a logo keeps it
   if (on) {
-    button.dataset.label = button.textContent;
-    button.textContent = button.dataset.waitLabel;
-    button.append(waitMark());
+    button.dataset.label = words.textContent;
+    words.textContent = button.dataset.waitLabel;
+    words.append(waitMark());
     button.setAttribute('aria-busy', 'true');
   } else {
-    button.textContent = button.dataset.label;
+    words.textContent = button.dataset.label;
     button.removeAttribute('aria-busy');
   }
   button.classList.toggle('busy', on);
@@ -705,8 +721,8 @@ function waitButtonState(button) {
   return button;
 }
 
-function waitButton(props, wait, waitLabel) {
-  return waitButtonState(h('button', Object.assign({}, props, { dataset: Object.assign({ wait, waitLabel }, props.dataset) })));
+function waitButton(props, wait, waitLabel, ...kids) {
+  return waitButtonState(h('button', Object.assign({}, props, { dataset: Object.assign({ wait, waitLabel }, props.dataset) }), ...kids));
 }
 
 async function whileWaiting(button, work) {
@@ -793,23 +809,26 @@ function accountSection(account, syncState, ordering = false) {
       ? h('p', { class: 'notice', text: 'You were signed out. Sign in again to keep syncing; your checkmarks on this phone are safe.' }) : null,
     hadOldAccount()
       ? h('p', { class: 'notice moved-note', text: "Accounts have moved to a faster home. Make a new account below with Google or an email to keep syncing. Your checkmarks on this phone come with you." }) : null,
+    // Google first: the one solid button, and it both signs in and makes accounts.
+    // Email waits behind "Use email instead", then signs in or makes an account from one form.
     h('section', null, h('h2', { text: 'Optional account' }),
       h('p', { class: 'muted', text: "An account backs up your checkmarks and lets reading partners see them. You don't need one to use the plan." }),
-      h('div', { class: 'actions google' }, waitButton({ type: 'button', class: 'btn google-signin', text: 'Continue with Google' }, 'google', 'Opening Google')),
-      h('p', { class: 'error google-error', role: 'alert' })),
-    h('form', { class: 'signin' }, h('h3', { text: 'Sign in with email' }),
-      field('Email', 'email', { type: 'email', inputmode: 'email', autocomplete: 'email', required: true }),
-      field('Password', 'password', { type: 'password', autocomplete: 'current-password', required: true }),
-      h('div', { class: 'actions' }, waitButton({ class: 'btn primary', type: 'submit', text: 'Sign in' }, 'signin', 'Signing in'),
-        waitButton({ type: 'button', class: 'text-btn forgot', text: 'Forgot your password?' }, 'forgot', 'Sending')),
-      h('p', { class: 'error', role: 'alert' }),
-      h('p', { class: 'muted reset-note', role: 'status' })),
-    h('form', { class: 'signup' }, h('h3', { text: 'Create an account' }),
-      field('Email', 'email', { type: 'email', inputmode: 'email', autocomplete: 'email', required: true }),
-      field('Password (6 or more characters)', 'password', { type: 'password', autocomplete: 'new-password', minlength: '6', required: true }),
-      h('p', { class: 'muted signup-note', text: "Your email is never shown to anyone. You'll pick a username next." }),
-      h('div', { class: 'actions' }, waitButton({ class: 'btn', type: 'submit', text: 'Create account' }, 'signup', 'Creating account')),
-      h('p', { class: 'error', role: 'alert' })),
+      waitButton({ type: 'button', class: 'btn primary google-signin' }, 'google', 'Opening Google',
+        googleMark(), h('span', { class: 'btn-label', text: 'Continue with Google' }), h('span')), // the empty span keeps the words centred
+      h('p', { class: 'muted g-note', text: "Signs you in, or makes your account if you're new." }),
+      h('p', { class: 'error google-error', role: 'alert' }),
+      h('button', { type: 'button', class: 'btn use-email', 'aria-expanded': String(emailOpen), 'aria-controls': 'email-signin',
+        text: emailOpen ? 'Hide email' : 'Use email instead' }),
+      emailOpen ? h('form', { class: 'email-signin', id: 'email-signin', 'aria-label': 'Sign in or create an account with email' },
+        field('Email', 'email', { type: 'email', inputmode: 'email', autocomplete: 'email', required: true }),
+        field('Password', 'password', { type: 'password', autocomplete: 'current-password', minlength: '6', required: true }),
+        h('p', { class: 'muted signup-note', text: "New here? Use a password of 6 or more characters, then tap Create account. You'll pick a username next. Your email is never shown to anyone." }),
+        h('div', { class: 'two-btns' },
+          waitButton({ class: 'btn', type: 'submit', value: 'signin', text: 'Sign in' }, 'signin', 'Signing in'),
+          waitButton({ class: 'btn', type: 'submit', value: 'signup', text: 'Create account' }, 'signup', 'Creating account')),
+        h('p', { class: 'forgot-line' }, waitButton({ type: 'button', class: 'text-btn forgot', text: 'Forgot your password?' }, 'forgot', 'Sending')),
+        h('p', { class: 'error', role: 'alert' }),
+        h('p', { class: 'muted reset-note', role: 'status' })) : null),
   ];
 }
 
@@ -1302,16 +1321,19 @@ function showError(form, res) {
   form.querySelector('.error').textContent = ERROR_MESSAGES[res.error] || ERROR_MESSAGES.network;
 }
 
-async function handleSubmit(form) {
+// `submitter`: the button that sent the form (the email form has two: Sign in and Create account;
+// pressing Enter sends the first, Sign in).
+async function handleSubmit(form, submitter) {
   const data = Object.fromEntries(new FormData(form));
-  const button = form.querySelector('button[type="submit"]');
+  const button = submitter || form.querySelector('button[type="submit"]');
   const is = name => form.classList.contains(name);
+  const others = [...form.querySelectorAll('button[type="submit"]')].filter(b => b !== button);
+  others.forEach(b => { b.disabled = true; }); // one at a time
   const res = await whileWaiting(button, () => {
-    if (is('signin')) return signIn(data.email, data.password);
-    if (is('signup')) return signUp(data.email, data.password);
+    if (is('email-signin')) return button.value === 'signup' ? signUp(data.email, data.password) : signIn(data.email, data.password);
     if (is('username')) return chooseUsername(data.username);
     return addPartner(data.partner);
-  });
+  }).finally(() => others.forEach(b => { b.disabled = false; }));
   if (res.ok && is('add-partner') && getAccount()) forgetDismissed(getAccount().username, data.partner);
   if (res.ok) render();
   else showError(form, res);
@@ -1391,6 +1413,12 @@ function boot() {
         return undefined;
       });
     }
+    if (e.target.closest('.use-email')) {
+      emailOpen = !emailOpen;
+      render();
+      const email = emailOpen && document.querySelector('#email-signin input[name="email"]');
+      return email && email.focus();
+    }
     const forgot = e.target.closest('.forgot');
     if (forgot) return sendReset(forgot);
     const share = e.target.closest('.share-app');
@@ -1414,7 +1442,7 @@ function boot() {
   });
   app.addEventListener('submit', e => {
     e.preventDefault();
-    handleSubmit(e.target);
+    handleSubmit(e.target, e.submitter);
   });
 
   window.addEventListener('hashchange', () => {
