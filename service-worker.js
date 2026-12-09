@@ -13,7 +13,7 @@
    straight to the network.
    ============================================================ */
 
-const CACHE_NAME = 'bible-reading-2027-v77';
+const CACHE_NAME = 'bible-reading-2027-v78';
 
 const APP_SHELL = [
   './',
@@ -37,6 +37,7 @@ const APP_SHELL = [
   'fonts/AlegreyaSans-Regular.woff2',
   'fonts/AlegreyaSans-Bold.woff2',
   'fonts/Vollkorn-Bold.woff2',
+  'fonts/AlegreyaSans-Italic.woff2',
   'fonts/Vollkorn-Regular.woff2',
   'fonts/Vollkorn-Italic.woff2',
   'fonts/biro-script.otf',

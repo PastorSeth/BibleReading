@@ -14,6 +14,12 @@
   src: url('fonts/AlegreyaSans-Bold.woff2') format('woff2');
   font-weight: 700; font-style: normal; font-display: swap;
 }
+/* Alegreya Sans Italic: the verses in the book introductions. */
+@font-face {
+  font-family: 'Alegreya Sans';
+  src: url('fonts/AlegreyaSans-Italic.woff2') format('woff2');
+  font-weight: 400; font-style: italic; font-display: swap;
+}
 /* Vollkorn Regular and Italic: only for the Daily*Together* wordmark. */
 @font-face {
   font-family: 'Vollkorn';

@@ -89,8 +89,8 @@ test('sw: the wordmark is Vollkorn Regular with a real Vollkorn Italic', async (
   const css = await (await fetch('../style.css')).text();
   assert(/@font-face\s*{[^}]*Vollkorn-Regular\.woff2[^}]*font-weight:\s*400;\s*font-style:\s*normal/.test(css), 'Vollkorn Regular');
   assert(/@font-face\s*{[^}]*Vollkorn-Italic\.woff2[^}]*font-weight:\s*400;\s*font-style:\s*italic/.test(css), 'Vollkorn Italic');
-  assert(!/AlegreyaSans-Italic/.test(css), 'the sans italic is no longer needed');
+  assert(/@font-face\s*{[^}]*AlegreyaSans-Italic\.woff2[^}]*font-style:\s*italic/.test(css), 'the sans italic stays, for the book introductions');
   const sw = await (await fetch('../service-worker.js')).text();
-  assert(!/AlegreyaSans-Italic/.test(sw), 'and is no longer cached');
+  assert(sw.includes("'fonts/AlegreyaSans-Italic.woff2'"), 'and is cached');
   assert(/\.wordmark\s*{[^}]*font-family:\s*var\(--display\)[^}]*font-size:\s*19px[^}]*font-weight:\s*400[^}]*color:\s*var\(--ink\)/.test(css), 'the wordmark: Vollkorn, 19px, regular, full ink');
 });

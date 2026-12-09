@@ -9,3 +9,4 @@ All self-hosted WOFF2 files (Latin subset) downloaded from Google Fonts on 2026-
 One more font, not from Google Fonts:
 
 - **Biró Script** by Ingo Zimmermann (ingoFonts), `biro-script.otf`: the handwriting in the Gospel bridge drawing (Extras → The Gospel). Copied from the First Ten Days app, where it is used with permission.
+- **Alegreya Sans Italic (400)**, same family and license, downloaded from Google Fonts on 2026-12-07: the verses in the book introductions.
